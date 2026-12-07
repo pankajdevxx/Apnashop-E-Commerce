@@ -7,12 +7,13 @@ document.addEventListener("DOMContentLoaded", () => {
     // Resolve category name (support dataset, URL params, or aliases)
     const urlParams = new URLSearchParams(window.location.search);
     const rawCategory = urlParams.get("category") || document.body.dataset.category || "Mobiles";
-    const category = (typeof window.resolveCategory === "function") 
+    const category = (typeof window.resolveCategory === "function")
         ? (window.resolveCategory(rawCategory) || rawCategory)
         : rawCategory;
 
     const config = window.categoryConfig ? window.categoryConfig[category] : null;
-    
+    const API_BASE_URL = typeof window.getApiBaseUrl === "function" ? window.getApiBaseUrl() : "";
+
     // Set Hero Info
     const heroTitle = document.getElementById("categoryHeroTitle");
     const heroTagline = document.getElementById("categoryHeroTagline");
@@ -32,8 +33,7 @@ document.addEventListener("DOMContentLoaded", () => {
         allCategoriesLink.href = `${pathPrefix}categories.html`;
     }
 
-    // Products
-    const allCategoryProducts = window.generateProducts ? window.generateProducts(category) : [];
+    let allCategoryProducts = window.generateProducts ? window.generateProducts(category) : [];
     let selectedBrand = "All";
 
     const productCountEl = document.getElementById("categoryProductCount");
@@ -45,18 +45,21 @@ document.addEventListener("DOMContentLoaded", () => {
     const searchBtn = document.getElementById("categoryPageSearchButton");
     const sortSelect = document.getElementById("categoryPageSort");
 
+    function renderBrandPills(brandsList) {
+        if (!brandStrip) return;
+        let brandHtml = `<button class="category-brand-pill ${selectedBrand === "All" ? "active" : ""}" data-brand="All">All Brands</button>`;
+        brandsList.forEach(b => {
+            brandHtml += `<button class="category-brand-pill ${selectedBrand === b ? "active" : ""}" data-brand="${b}">${b}</button>`;
+        });
+        brandStrip.innerHTML = brandHtml;
+    }
+
     if (config && priceRangeEl) {
         priceRangeEl.textContent = `₹${config.minPrice.toLocaleString()} - ₹${config.maxPrice.toLocaleString()}`;
     }
 
-    // Brands
     if (config && brandStrip) {
-        let brandHtml = `<button class="category-brand-pill active" data-brand="All">All Brands</button>`;
-        config.brands.forEach(b => {
-            brandHtml += `<button class="category-brand-pill" data-brand="${b}">${b}</button>`;
-        });
-        brandStrip.innerHTML = brandHtml;
-
+        renderBrandPills(config.brands);
         brandStrip.addEventListener("click", (e) => {
             const pill = e.target.closest(".category-brand-pill");
             if (!pill) return;
@@ -83,11 +86,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         let html = "";
         products.forEach(p => {
-            const orig = Math.round(p.price / (1 - p.discount / 100));
+            const orig = p.originalPrice
+                || ((p.discount > 0 && p.discount < 100) ? Math.round(p.price / (1 - p.discount / 100)) : p.price);
+            const ratingNum = parseFloat(p.rating) || 4.5;
             let starStr = "";
             for (let s = 1; s <= 5; s++) {
-                if (s <= p.rating) starStr += "⭐";
-                else if (s - 0.5 <= p.rating) starStr += "⭐";
+                if (s <= ratingNum || s - 0.5 <= ratingNum) starStr += "⭐";
             }
 
             const detailUrl = `${pathPrefix}product-detail.html?id=${encodeURIComponent(p.id)}`;
@@ -107,7 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <div class="rating">${starStr} <span style="font-size:12px; color:#64748b;">(${p.rating})</span></div>
                     <div class="shipping-pill">Shipped in 3-4 days</div>
                     <div style="display:flex; align-items:center; gap:10px; margin:0 8px;">
-                        <button class="cart-btn" ${!p.inStock ? 'disabled' : ''}>Add Cart</button>
+                        <button class="cart-btn" ${!p.inStock ? "disabled" : ""}>Add Cart</button>
                         <a href="${detailUrl}" class="buy-btn" style="text-decoration:none; display:inline-flex; text-align:center;">Buy</a>
                     </div>
                 </div>
@@ -117,6 +121,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (window.syncHeartButtonsOnLoad) {
             window.syncHeartButtonsOnLoad();
+        }
+        if (typeof window.observeScrollReveals === "function") {
+            window.observeScrollReveals(grid);
         }
     }
 
@@ -134,7 +141,7 @@ document.addEventListener("DOMContentLoaded", () => {
         } else if (sort === "priceHigh") {
             list.sort((a, b) => b.price - a.price);
         } else if (sort === "rating") {
-            list.sort((a, b) => b.rating - a.rating);
+            list.sort((a, b) => parseFloat(b.rating) - parseFloat(a.rating));
         } else if (sort === "discount") {
             list.sort((a, b) => b.discount - a.discount);
         }
@@ -152,6 +159,30 @@ document.addEventListener("DOMContentLoaded", () => {
         sortSelect.addEventListener("change", applyFilters);
     }
 
-    // Initial render
+    // Initial render immediately so there is zero blank flash, then hydrate from backend API
     applyFilters();
+
+    fetch(`${API_BASE_URL}/api/products/?category=${encodeURIComponent(category)}`)
+        .then(async res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+        })
+        .then(data => {
+            if (data.success && Array.isArray(data.products) && data.products.length > 0) {
+                allCategoryProducts = data.products;
+                const liveBrands = [...new Set(allCategoryProducts.map(p => p.brand).filter(Boolean))];
+                if (liveBrands.length > 0) {
+                    renderBrandPills(liveBrands);
+                }
+                if (priceRangeEl) {
+                    const minP = Math.min(...allCategoryProducts.map(p => p.price));
+                    const maxP = Math.max(...allCategoryProducts.map(p => p.price));
+                    priceRangeEl.textContent = `₹${minP.toLocaleString()} - ₹${maxP.toLocaleString()}`;
+                }
+                applyFilters();
+            }
+        })
+        .catch(err => {
+            console.warn("Using local category catalog fallback:", err);
+        });
 });

@@ -572,6 +572,9 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         listContainer.innerHTML = html;
+        if (typeof window.observeScrollReveals === "function") {
+            window.observeScrollReveals(listContainer);
+        }
     }
 
     fetchAndRenderOrders();

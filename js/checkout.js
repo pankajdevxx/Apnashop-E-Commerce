@@ -39,6 +39,9 @@ document.addEventListener("DOMContentLoaded", () => {
             appliedCouponCode = uppercaseCode;
             window.appliedDiscount = appliedDiscount;
             window.appliedCouponCode = appliedCouponCode;
+            try {
+                sessionStorage.setItem("apnashop_coupon", JSON.stringify({ code: uppercaseCode, discount: appliedDiscount }));
+            } catch (e) {}
             return { success: true, discount: appliedDiscount, message: `Coupon ${uppercaseCode} applied successfully!` };
         }
         return { success: false, discount: 0, message: "Invalid Coupon Code!" };
@@ -91,12 +94,15 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             if (res.ok && data.success) {
-                // Clear cart
+                // Clear cart & coupon
                 localStorage.setItem("cartItems", "[]");
+                try { sessionStorage.removeItem("apnashop_coupon"); } catch (e) {}
                 if (window.updateCartBadge) window.updateCartBadge();
                 return data.orderId;
             } else {
-                throw new Error(data.error || `Order failed with status ${res.status}`);
+                const apiErr = new Error(data.error || `Order failed with status ${res.status}`);
+                apiErr.isApiValidation = res.status >= 400 && res.status < 500;
+                throw apiErr;
             }
         });
     }
@@ -215,8 +221,14 @@ document.addEventListener("DOMContentLoaded", () => {
             // Calculate checkout calculations
             let subtotal = cartItems.reduce((sum, item) => sum + (cleanNumber(item.price) * (parseInt(item.quantity) || 1)), 0);
             
-            // Check applied discount from window/memory
             let discount = window.appliedDiscount || 0;
+            try {
+                const savedCoupon = JSON.parse(sessionStorage.getItem("apnashop_coupon") || "null");
+                if (savedCoupon && savedCoupon.code && typeof applyCoupon === "function") {
+                    const couponRes = applyCoupon(savedCoupon.code, subtotal);
+                    if (couponRes.success) discount = couponRes.discount;
+                }
+            } catch (err) {}
             let total = Math.max(0, subtotal - discount);
 
             const shippingInfo = {
@@ -239,11 +251,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 // Attempt backend placement
                 orderId = await placeOrder(shippingInfo, cartItems, subtotal, discount, total);
             } catch (err) {
+                if (err && err.isApiValidation) {
+                    alert(err.message || "Could not place order. Please check your cart items.");
+                    return;
+                }
                 console.warn("Backend order placement encountered an issue, saving locally:", err);
                 // Graceful fallback for offline / server disconnected
                 orderId = `#APN-${Math.floor(100000 + Math.random() * 900000)}`;
                 // Clear cart locally
                 localStorage.setItem("cartItems", "[]");
+                try { sessionStorage.removeItem("apnashop_coupon"); } catch (e) {}
                 if (window.updateCartBadge) window.updateCartBadge();
             } finally {
                 if (submitBtn) {

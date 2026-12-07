@@ -554,7 +554,7 @@ function generateProducts(category) {
         const image = config.images[i % config.images.length];
         
         items.push({
-            id: `${category.toLowerCase()}-${i}`,
+            id: getProductId(category, i),
             category: category,
             name: name,
             brand: brand,
@@ -571,14 +571,21 @@ function generateProducts(category) {
 // Find a single product across all inventory by ID
 function findProductById(productId) {
     if (!productId) return null;
-    const parts = productId.split("-");
-    if (parts.length < 2) return null;
-    
-    const categoryKey = Object.keys(categoryConfig).find(k => k.toLowerCase() === parts[0]);
+    const decoded = safeDecode(productId).trim();
+    if (Array.isArray(originalProducts) && originalProducts.length > 0) {
+        const loadedMatch = originalProducts.find(p => p.id === decoded);
+        if (loadedMatch) return loadedMatch;
+    }
+
+    const match = decoded.match(/^(.*)-(\d+)$/);
+    if (!match) return null;
+
+    const categoryKey = resolveCategory(match[1]);
     if (!categoryKey) return null;
-    
+
+    const canonicalId = getProductId(categoryKey, match[2]);
     const products = generateProducts(categoryKey);
-    return products.find(p => p.id === productId);
+    return products.find(p => p.id === canonicalId || p.id === decoded) || null;
 }
 
 // Generate all products from all categories
@@ -629,7 +636,8 @@ function renderProductGrid() {
             else if (s - 0.5 <= ratingVal) starStr += "⭐"; // Simplified
         }
         
-        const originalPrice = Math.round(product.price / (1 - product.discount/100));
+        const originalPrice = product.originalPrice
+            || ((product.discount > 0 && product.discount < 100) ? Math.round(product.price / (1 - product.discount / 100)) : product.price);
 
         html += `
             <div class="product-card" data-id="${product.id}">
@@ -654,8 +662,9 @@ function renderProductGrid() {
     });
     grid.innerHTML = html;
     
-    // Sync active heart badges on newly loaded cards
+    // Sync active heart badges and scroll reveal animations on newly loaded cards
     if (window.syncHeartButtonsOnLoad) window.syncHeartButtonsOnLoad();
+    if (typeof window.observeScrollReveals === "function") window.observeScrollReveals(grid);
 }
 
 window.buyNowRedirect = function(productId) {
@@ -873,10 +882,11 @@ document.addEventListener("DOMContentLoaded", () => {
         syncProductSearchInputs(searchParam);
     } else {
         // CATEGORY VIEW MODE
-        if (catParam && categoryConfig[catParam]) {
-            activeCategory = catParam;
+        const resolvedCat = resolveCategory(catParam);
+        if (resolvedCat && categoryConfig[resolvedCat]) {
+            activeCategory = resolvedCat;
         } else {
-            activeCategory = "Mobiles"; 
+            activeCategory = "Mobiles";
         }
         fetchUrl += `?category=${encodeURIComponent(activeCategory)}`;
 
@@ -885,32 +895,29 @@ document.addEventListener("DOMContentLoaded", () => {
         if (titleEl) titleEl.innerHTML = `${config.icon} ${activeCategory}`;
         const tagEl = document.getElementById("heroTagline");
         if (tagEl) tagEl.innerText = config.tagline;
-        document.title = `ApNASHOp - Shop ${activeCategory}`; 
-        
-        // Highlight active navbar item
-        document.querySelectorAll(".category-navbar a").forEach(link => {
-            if (link.getAttribute("href").includes(`category=${activeCategory}`)) {
-                link.style.color = "var(--orange-primary)";
-                link.style.borderBottom = "2.5px solid var(--orange-primary)";
-                link.style.paddingBottom = "4px";
-            }
-        });
+        document.title = `ApNASHOp - Shop ${activeCategory}`;
+        highlightActiveCategory(activeCategory);
     }
 
     // Perform Fetch from Backend API
     fetch(fetchUrl)
-    .then(res => res.json())
+    .then(async res => {
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+        }
+        return res.json();
+    })
     .then(data => {
-        if (data.success && data.products) {
+        if (data.success && Array.isArray(data.products) && data.products.length > 0) {
             originalProducts = data.products;
         } else {
-            console.warn("Backend products fetch failed or empty, falling back to local simulation.");
+            console.warn("Backend products fetch returned empty, using catalog generator fallback.");
             originalProducts = searchParam ? generateAllProducts() : generateProducts(activeCategory);
         }
         initializeUIAndFilters();
     })
     .catch(err => {
-        console.error("Error fetching products from backend:", err);
+        console.warn("Error fetching products from backend, using fallback catalog:", err);
         // Fallback for offline/standalone execution
         originalProducts = searchParam ? generateAllProducts() : generateProducts(activeCategory);
         initializeUIAndFilters();

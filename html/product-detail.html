@@ -520,126 +520,119 @@ document.addEventListener("DOMContentLoaded", () => {
     // Dynamic Product Detail Initializer
     const urlParams = new URLSearchParams(window.location.search);
     const productId = urlParams.get("id") || "mobiles-15"; // Default if not found
+    const API_BASE_URL = typeof window.getApiBaseUrl === "function" ? window.getApiBaseUrl() : "";
 
     let currentProduct = null;
     let selectedRating = 5;
 
-    // Load Product Data
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, ch => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+        })[ch]);
+    }
+
+    // Load local product immediately for instant rendering, then hydrate from backend
     if (window.findProductById) {
         currentProduct = window.findProductById(productId);
     }
+    if (!currentProduct && window.generateAllProducts) {
+        currentProduct = window.generateAllProducts().find(p => p.id === productId) || null;
+    }
 
-    if (!currentProduct) {
-        // Fallback: search across all products if direct lookup fails
-        if (window.generateAllProducts) {
-            const allProducts = window.generateAllProducts();
-            currentProduct = allProducts.find(p => p.id === productId);
+    function renderProductDetails(product) {
+        currentProduct = product;
+        const breadcrumbCat = document.getElementById("breadcrumbCategory");
+        if (breadcrumbCat) {
+            breadcrumbCat.innerText = `Home / Shop / ${product.category} / ${product.brand}`;
         }
-    }
 
-    if (!currentProduct) {
-        alert("Product not found! Redirecting to homepage.");
-        window.location.href = "index.html";
-        return;
-    }
+        document.getElementById("detailTitle").innerText = product.name;
+        document.getElementById("detailBrand").innerText = product.brand;
+        document.title = `ApNASHOp - ${product.name}`;
 
-    // Populate Breadcrumb
-    const breadcrumbCat = document.getElementById("breadcrumbCategory");
-    if (breadcrumbCat) {
-        breadcrumbCat.innerText = `Home / Shop / ${currentProduct.category} / ${currentProduct.brand}`;
-    }
+        const originalPrice = product.originalPrice
+            || ((product.discount > 0 && product.discount < 100) ? Math.round(product.price / (1 - product.discount / 100)) : product.price);
+        document.getElementById("detailPrice").innerText = `₹${Number(product.price).toLocaleString()}`;
+        document.getElementById("detailOriginalPrice").innerText = `₹${Number(originalPrice).toLocaleString()}`;
+        document.getElementById("detailDiscount").innerText = `-${product.discount}%`;
 
-    // Populate Product Information
-    document.getElementById("detailTitle").innerText = currentProduct.name;
-    document.getElementById("detailBrand").innerText = currentProduct.brand;
-    document.title = `ApNASHOp - ${currentProduct.name}`;
+        const availabilityEl = document.getElementById("detailAvailability");
+        if (availabilityEl) {
+            availabilityEl.innerText = product.inStock ? "● In Stock" : "✕ Out of Stock";
+            availabilityEl.style.color = product.inStock ? "var(--green-success)" : "var(--red-discount)";
+        }
 
-    const originalPrice = Math.round(currentProduct.price / (1 - currentProduct.discount / 100));
-    document.getElementById("detailPrice").innerText = `₹${currentProduct.price.toLocaleString()}`;
-    document.getElementById("detailOriginalPrice").innerText = `₹${originalPrice.toLocaleString()}`;
-    document.getElementById("detailDiscount").innerText = `-${currentProduct.discount}%`;
+        const avgRating = parseFloat(product.rating) || 4.5;
+        let starsStr = "";
+        for (let s = 1; s <= 5; s++) {
+            if (s <= avgRating || s - 0.5 <= avgRating) starsStr += "⭐";
+        }
+        document.getElementById("detailRatingStars").innerHTML = starsStr;
+        document.getElementById("detailRatingText").innerText = `(${avgRating.toFixed(1)} / 5.0)`;
 
-    const availabilityEl = document.getElementById("detailAvailability");
-    if (availabilityEl) {
-        availabilityEl.innerText = currentProduct.inStock ? "● In Stock" : "✕ Out of Stock";
-        availabilityEl.style.color = currentProduct.inStock ? "var(--green-success)" : "var(--red-discount)";
-    }
+        const description = `Experience premium design and unmatched reliability with the ${product.name}. Outfitted with cutting-edge engineering specifications in its class, this device delivers high-quality experiences, whether you are utilizing it for work, productivity, gaming, or general daily routines. Enjoy an active lifestyle coupled with high aesthetic standards.`;
+        document.getElementById("detailDescriptionShort").innerText = description;
+        document.getElementById("detailDescriptionLong").innerText = description + ` Built with robust security algorithms, standard power efficiency protocols, and compatible with the broader ecosystem, it is the perfect choice for users seeking top-tier value, modern aesthetics, and seamless durability.`;
 
-    // Populate Rating
-    const avgRating = parseFloat(currentProduct.rating);
-    let starsStr = "";
-    for (let s = 1; s <= 5; s++) {
-        if (s <= avgRating) starsStr += "⭐";
-        else if (s - 0.5 <= avgRating) starsStr += "⭐";
-    }
-    document.getElementById("detailRatingStars").innerHTML = starsStr;
-    document.getElementById("detailRatingText").innerText = `(${avgRating.toFixed(1)} / 5.0)`;
-    
-    // Description text mockups
-    const description = `Experience premium design and unmatched reliability with the ${currentProduct.name}. Outfitted with cutting-edge engineering specifications in its class, this device delivers high-quality experiences, whether you are utilizing it for work, productivity, gaming, or general daily routines. Enjoy an active lifestyle coupled with high aesthetic standards.`;
-    document.getElementById("detailDescriptionShort").innerText = description;
-    document.getElementById("detailDescriptionLong").innerText = description + ` Built with robust security algorithms, standard power efficiency protocols, and compatible with the broader ecosystem, it is the perfect choice for users seeking top-tier value, modern aesthetics, and seamless durability.`;
-
-    // Populate Technical Specifications Table
-    const specsTable = document.getElementById("detailSpecsTableBody");
-    if (specsTable) {
-        const specNameParts = currentProduct.name.match(/\(([^)]+)\)/);
-        const featuresText = specNameParts ? specNameParts[1] : "Standard Specifications";
-        
-        const specsRows = [
-            { name: "Brand", value: currentProduct.brand },
-            { name: "Product Category", value: currentProduct.category },
-            { name: "Features & Details", value: featuresText },
-            { name: "In Stock Status", value: currentProduct.inStock ? "Yes, Available" : "Out of Stock" },
-            { name: "Star Rating", value: `${currentProduct.rating} Stars out of 5.0` },
-            { name: "Model Year", value: "2026 Model" },
-            { name: "Warranty Duration", value: "1 Year Brand Manufacturer Warranty" },
-            { name: "Return window", value: "7 Days Hassle-Free Exchange Policy" }
-        ];
-
-        let specsHtml = "";
-        specsRows.forEach(row => {
-            specsHtml += `
+        const specsTable = document.getElementById("detailSpecsTableBody");
+        if (specsTable) {
+            const specNameParts = product.name.match(/\(([^)]+)\)/);
+            const featuresText = specNameParts ? specNameParts[1] : "Standard Specifications";
+            const specsRows = [
+                { name: "Brand", value: product.brand },
+                { name: "Product Category", value: product.category },
+                { name: "Features & Details", value: featuresText },
+                { name: "In Stock Status", value: product.inStock ? "Yes, Available" : "Out of Stock" },
+                { name: "Star Rating", value: `${product.rating} Stars out of 5.0` },
+                { name: "Model Year", value: "2026 Model" },
+                { name: "Warranty Duration", value: "1 Year Brand Manufacturer Warranty" },
+                { name: "Return window", value: "7 Days Hassle-Free Exchange Policy" }
+            ];
+            specsTable.innerHTML = specsRows.map(row => `
                 <tr>
-                    <td class="spec-name">${row.name}</td>
-                    <td class="spec-value">${row.value}</td>
+                    <td class="spec-name">${escapeHtml(row.name)}</td>
+                    <td class="spec-value">${escapeHtml(row.value)}</td>
                 </tr>
-            `;
-        });
-        specsTable.innerHTML = specsHtml;
-    }
+            `).join("");
+        }
 
-    // Setup Gallery & Thumbnails
-    const mainImg = document.getElementById("detailMainImg");
-    const thumbnailListContainer = document.getElementById("detailThumbnails");
-    
-    if (mainImg) mainImg.src = currentProduct.image;
+        const mainImg = document.getElementById("detailMainImg");
+        const thumbnailListContainer = document.getElementById("detailThumbnails");
+        if (mainImg) mainImg.src = product.image;
 
-    if (thumbnailListContainer && window.categoryConfig) {
-        const config = window.categoryConfig[currentProduct.category];
-        if (config && config.images) {
-            let thumbHtml = "";
-            config.images.forEach((imgUrl, idx) => {
-                thumbHtml += `
-                    <div class="thumb-img ${imgUrl === currentProduct.image || idx === 0 ? 'active' : ''}" data-url="${imgUrl}">
-                        <img src="${imgUrl}" alt="Thumbnail ${idx + 1}">
-                    </div>
-                `;
-            });
-            thumbnailListContainer.innerHTML = thumbHtml;
-
-            // Thumbnail Clicks
-            thumbnailListContainer.querySelectorAll(".thumb-img").forEach(thumb => {
-                thumb.addEventListener("click", () => {
-                    thumbnailListContainer.querySelectorAll(".thumb-img").forEach(t => t.classList.remove("active"));
-                    thumb.classList.add("active");
-                    if (mainImg) mainImg.src = thumb.dataset.url;
+        if (thumbnailListContainer && window.categoryConfig) {
+            const config = window.categoryConfig[product.category];
+            if (config && config.images) {
+                let thumbHtml = "";
+                config.images.forEach((imgUrl, idx) => {
+                    thumbHtml += `
+                        <div class="thumb-img ${imgUrl === product.image || idx === 0 ? 'active' : ''}" data-url="${imgUrl}">
+                            <img src="${imgUrl}" alt="Thumbnail ${idx + 1}">
+                        </div>
+                    `;
                 });
-            });
+                thumbnailListContainer.innerHTML = thumbHtml;
+                thumbnailListContainer.querySelectorAll(".thumb-img").forEach(thumb => {
+                    thumb.addEventListener("click", () => {
+                        thumbnailListContainer.querySelectorAll(".thumb-img").forEach(t => t.classList.remove("active"));
+                        thumb.classList.add("active");
+                        if (mainImg) mainImg.src = thumb.dataset.url;
+                    });
+                });
+            }
+        }
+
+        const infoPanel = document.getElementById("productInfoSection");
+        if (infoPanel) {
+            infoPanel.dataset.id = product.id;
         }
     }
 
-    // Magnifying Zoom Effect on Hover
+    if (currentProduct) {
+        renderProductDetails(currentProduct);
+    }
+
+    const mainImg = document.getElementById("detailMainImg");
     const mainImageWrapper = document.getElementById("mainImageWrapper");
     if (mainImageWrapper && mainImg) {
         mainImageWrapper.addEventListener("mousemove", (e) => {
@@ -687,17 +680,15 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // reviews System (LocalStorage persistent)
+    // Reviews system backed by Django API with local cache fallback
+    const defaultReviews = [
+        { name: "Rahul Sharma", rating: 5, date: "12 May 2026", comment: "Outstanding value for money. Very fast delivery by ApnaShop. The quality exceeded my expectations." },
+        { name: "Aisha Patel", rating: 4, date: "28 April 2026", comment: "Really nice product. Exactly as described. Quality is great but shipping took one extra day." },
+        { name: "John Davis", rating: 4, date: "15 April 2026", comment: "Excellent build specifications. Highly recommended for daily needs. Easy to setup and use." }
+    ];
     let productReviews = JSON.parse(localStorage.getItem(`reviews_${productId}`) || "[]");
-    
-    // Add default reviews if list is empty
     if (productReviews.length === 0) {
-        productReviews = [
-            { name: "Rahul Sharma", rating: 5, date: "12 May 2026", comment: "Outstanding value for money. Very fast delivery by ApnaShop. The quality exceeded my expectations." },
-            { name: "Aisha Patel", rating: 4, date: "28 April 2026", comment: "Really nice product. Exactly as described. Quality is great but shipping took one extra day." },
-            { name: "John Davis", rating: 4, date: "15 April 2026", comment: "Excellent build specifications. Highly recommended for daily needs. Easy to setup and use." }
-        ];
-        localStorage.setItem(`reviews_${productId}`, JSON.stringify(productReviews));
+        productReviews = [...defaultReviews];
     }
 
     function renderReviewsList() {
@@ -707,7 +698,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         countSummaryEl.innerText = productReviews.length;
 
-        // Render reviews
         let html = "";
         productReviews.forEach(rev => {
             let stars = "";
@@ -717,37 +707,34 @@ document.addEventListener("DOMContentLoaded", () => {
             html += `
                 <div class="review-item">
                     <div class="review-header">
-                        <span class="reviewer-name">${rev.name}</span>
-                        <span class="review-date">${rev.date}</span>
+                        <span class="reviewer-name">${escapeHtml(rev.name)}</span>
+                        <span class="review-date">${escapeHtml(rev.date)}</span>
                     </div>
                     <div class="rating" style="margin-bottom:8px; font-size:14px; text-align:left;">${stars}</div>
-                    <p class="review-comment">${rev.comment}</p>
+                    <p class="review-comment">${escapeHtml(rev.comment)}</p>
                 </div>
             `;
         });
         list.innerHTML = html;
 
-        // Calculate distribution
-        const totalRev = productReviews.length;
+        const totalRev = productReviews.length || 1;
         let sum = 0;
         const dist = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-        
+
         productReviews.forEach(rev => {
-            sum += rev.rating;
+            sum += Number(rev.rating) || 0;
             dist[rev.rating] = (dist[rev.rating] || 0) + 1;
         });
 
-        const avg = sum / totalRev;
+        const avg = productReviews.length > 0 ? (sum / totalRev) : 0;
         document.getElementById("reviewsRatingAvg").innerText = avg.toFixed(1);
-        
+
         let starsAvgStr = "";
         for (let s = 1; s <= 5; s++) {
-            if (s <= avg) starsAvgStr += "⭐";
-            else if (s - 0.5 <= avg) starsAvgStr += "⭐";
+            if (s <= avg || s - 0.5 <= avg) starsAvgStr += "⭐";
         }
         document.getElementById("reviewsStarsSummary").innerHTML = starsAvgStr;
 
-        // Draw progress bars
         for (let r = 1; r <= 5; r++) {
             const count = dist[r] || 0;
             const pct = Math.round((count / totalRev) * 100) || 0;
@@ -756,9 +743,83 @@ document.addEventListener("DOMContentLoaded", () => {
             if (barFill) barFill.style.width = `${pct}%`;
             if (pctLabel) pctLabel.innerText = `${pct}%`;
         }
+
+        if (typeof window.observeScrollReveals === "function") {
+            window.observeScrollReveals(list);
+        }
     }
 
     renderReviewsList();
+
+    function renderRelatedProducts(product) {
+        const relatedGrid = document.getElementById("relatedProductGrid");
+        if (!relatedGrid || !window.generateProducts) return;
+        const categoryProducts = window.generateProducts(product.category);
+        const filtered = categoryProducts.filter(p => p.id !== product.id).slice(0, 4);
+
+        let relatedHtml = "";
+        filtered.forEach(p => {
+            const ratingVal = parseFloat(p.rating) || 4.5;
+            let stars = "";
+            for (let s = 1; s <= 5; s++) {
+                if (s <= ratingVal) stars += "⭐";
+            }
+            const orig = (p.discount > 0 && p.discount < 100) ? Math.round(p.price / (1 - p.discount / 100)) : p.price;
+            relatedHtml += `
+                <div class="product-card" data-id="${p.id}">
+                    <button class="wishlist-btn">❤ Wishlist</button>
+                    <a href="product-detail.html?id=${encodeURIComponent(p.id)}" class="product-link" style="text-decoration:none; color:inherit;">
+                        <img src="${p.image}" alt="${escapeHtml(p.name)}">
+                        <h3>${escapeHtml(p.name)}</h3>
+                    </a>
+                    <p class="price">
+                        <span class="current-price">₹${p.price.toLocaleString()}</span>
+                        <span class="old-price">₹${orig.toLocaleString()}</span>
+                        <span class="discount-badge">-${p.discount}%</span>
+                    </p>
+                    <div class="rating">${stars} <span style="font-size:12px; color:#64748b;">(${p.rating})</span></div>
+                    <div class="shipping-pill">Shipped in 3-4 days</div>
+                    <div style="display:flex; align-items:center; gap:10px; margin:0 8px;">
+                        <button class="cart-btn" ${!p.inStock ? 'disabled' : ''}>Add Cart</button>
+                        <a href="product-detail.html?id=${encodeURIComponent(p.id)}" class="buy-btn" style="text-decoration:none; display:inline-flex; text-align:center;">Buy</a>
+                    </div>
+                </div>
+            `;
+        });
+        relatedGrid.innerHTML = relatedHtml;
+        if (window.syncHeartButtonsOnLoad) window.syncHeartButtonsOnLoad();
+        if (typeof window.observeScrollReveals === "function") window.observeScrollReveals(relatedGrid);
+    }
+
+    if (currentProduct) {
+        renderRelatedProducts(currentProduct);
+    }
+
+    // Hydrate product details & persisted reviews from Django backend
+    fetch(`${API_BASE_URL}/api/products/${encodeURIComponent(productId)}/`)
+        .then(async res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+        })
+        .then(data => {
+            if (data.success && data.product) {
+                renderProductDetails(data.product);
+                renderRelatedProducts(data.product);
+                if (Array.isArray(data.product.reviews) && data.product.reviews.length > 0) {
+                    productReviews = data.product.reviews;
+                    localStorage.setItem(`reviews_${productId}`, JSON.stringify(productReviews));
+                    renderReviewsList();
+                }
+            }
+        })
+        .catch(err => {
+            if (!currentProduct) {
+                alert("Product not found! Redirecting to homepage.");
+                window.location.href = "index.html";
+            } else {
+                console.warn("Using local product detail fallback:", err);
+            }
+        });
 
     // Interactive review writing stars
     const writeStars = document.querySelectorAll("#interactiveStars i");
@@ -778,44 +839,75 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Pre-fill fields if user is logged in
-    const loggedUserObj = JSON.parse(localStorage.getItem("loggedInUser"));
+    const loggedUserObj = JSON.parse(localStorage.getItem("loggedInUser") || "null");
     if (loggedUserObj) {
-        document.getElementById("reviewName").value = loggedUserObj.name;
-        document.getElementById("reviewEmail").value = loggedUserObj.email;
+        if (loggedUserObj.name) document.getElementById("reviewName").value = loggedUserObj.name;
+        if (loggedUserObj.email) document.getElementById("reviewEmail").value = loggedUserObj.email;
     }
 
-    // Submit Review Form
+    // Submit Review Form to Django backend (with graceful offline fallback)
     const reviewForm = document.getElementById("writeReviewForm");
     if (reviewForm) {
-        reviewForm.addEventListener("submit", (e) => {
+        reviewForm.addEventListener("submit", async (e) => {
             e.preventDefault();
-            const name = document.getElementById("reviewName").value;
-            const email = document.getElementById("reviewEmail").value;
-            const comment = document.getElementById("reviewComment").value;
-            
-            const dateStr = new Date().toLocaleDateString("en-IN", {
-                day: "numeric",
-                month: "short",
-                year: "numeric"
-            });
+            if (!currentProduct) return;
+            const name = document.getElementById("reviewName").value.trim();
+            const email = document.getElementById("reviewEmail").value.trim();
+            const comment = document.getElementById("reviewComment").value.trim();
+            const submitBtn = reviewForm.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = "SUBMITTING...";
+            }
 
-            productReviews.unshift({
-                name: name,
-                rating: selectedRating,
-                date: dateStr,
-                comment: comment
-            });
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/products/${encodeURIComponent(currentProduct.id)}/review/`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name, email, rating: selectedRating, comment })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    const errText = data && data.errors
+                        ? Object.values(data.errors).join("\n")
+                        : (data && data.error) || "Failed to submit review.";
+                    alert(errText);
+                    return;
+                }
 
-            localStorage.setItem(`reviews_${productId}`, JSON.stringify(productReviews));
-            alert("Thank you! Review submitted successfully.");
-            reviewForm.reset();
-            
-            // reset interactive stars to 5
-            writeStars.forEach(s => s.classList.add("active"));
-            selectedRating = 5;
-
-            // Re-render
-            renderReviewsList();
+                if (data.review) {
+                    productReviews.unshift(data.review);
+                }
+                if (typeof data.rating === "number") {
+                    currentProduct.rating = data.rating;
+                    renderProductDetails(currentProduct);
+                }
+                localStorage.setItem(`reviews_${productId}`, JSON.stringify(productReviews));
+                alert("Thank you! Review saved to your ApnaShop product page.");
+                reviewForm.reset();
+                writeStars.forEach(s => s.classList.add("active"));
+                selectedRating = 5;
+                renderReviewsList();
+            } catch (err) {
+                console.warn("Backend review submission offline, caching locally:", err);
+                const dateStr = new Date().toLocaleDateString("en-IN", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric"
+                });
+                productReviews.unshift({ name, rating: selectedRating, date: dateStr, comment });
+                localStorage.setItem(`reviews_${productId}`, JSON.stringify(productReviews));
+                alert("Thank you! Review saved locally.");
+                reviewForm.reset();
+                writeStars.forEach(s => s.classList.add("active"));
+                selectedRating = 5;
+                renderReviewsList();
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = "Submit Review";
+                }
+            }
         });
     }
 
@@ -916,47 +1008,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Populate Related Products Grid
-    const relatedGrid = document.getElementById("relatedProductGrid");
-    if (relatedGrid && window.generateProducts) {
-        const categoryProducts = window.generateProducts(currentProduct.category);
-        // Exclude current product
-        const filtered = categoryProducts.filter(p => p.id !== currentProduct.id).slice(0, 4);
-
-        let relatedHtml = "";
-        filtered.forEach(p => {
-            const ratingVal = parseFloat(p.rating);
-            let stars = "";
-            for (let s = 1; s <= 5; s++) {
-                if (s <= ratingVal) stars += "⭐";
-            }
-            const orig = Math.round(p.price / (1 - p.discount/100));
-            relatedHtml += `
-                <div class="product-card" data-id="${p.id}">
-                    <button class="wishlist-btn">❤ Wishlist</button>
-                    <a href="product-detail.html?id=${p.id}" class="product-link" style="text-decoration:none; color:inherit;">
-                        <img src="${p.image}" alt="${p.name}">
-                        <h3>${p.name}</h3>
-                    </a>
-                    <p class="price">
-                        <span class="current-price">₹${p.price.toLocaleString()}</span>
-                        <span class="old-price">₹${orig.toLocaleString()}</span>
-                        <span class="discount-badge">-${p.discount}%</span>
-                    </p>
-                    <div class="rating">${stars} <span style="font-size:12px; color:#64748b;">(${p.rating})</span></div>
-                    <div class="shipping-pill">Shipped in 3-4 days</div>
-                    <div style="display:flex; align-items:center; gap:10px; margin:0 8px;">
-                        <button class="cart-btn" ${!p.inStock ? 'disabled' : ''}>Add Cart</button>
-                        <a href="product-detail.html?id=${p.id}" class="buy-btn" style="text-decoration:none; display:inline-flex; text-align:center;">Buy</a>
-                    </div>
-                </div>
-            `;
-        });
-        relatedGrid.innerHTML = relatedHtml;
-        
-        // Sync active wishlist hearts on related products
-        if (window.syncHeartButtonsOnLoad) window.syncHeartButtonsOnLoad();
-    }
+    // Related products rendered via renderRelatedProducts()
 });
 </script>
 </body>

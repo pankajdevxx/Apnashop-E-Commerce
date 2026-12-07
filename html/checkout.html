@@ -508,12 +508,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Retrieve applied coupon discount if any
         let discount = 0;
-        if (window.appliedCouponCode && window.applyCoupon) {
-            const result = window.applyCoupon(window.appliedCouponCode, subtotal);
+        let couponCode = window.appliedCouponCode;
+        try {
+            const savedCoupon = JSON.parse(sessionStorage.getItem("apnashop_coupon") || "null");
+            if (!couponCode && savedCoupon && savedCoupon.code) {
+                couponCode = savedCoupon.code;
+            }
+        } catch (err) {}
+
+        if (couponCode && window.applyCoupon) {
+            const result = window.applyCoupon(couponCode, subtotal);
             if (result.success) {
                 discount = result.discount;
                 if (discountRow) discountRow.style.display = "flex";
                 if (discountEl) discountEl.innerText = `-₹${discount.toLocaleString()}`;
+            } else if (discountRow) {
+                discountRow.style.display = "none";
             }
         } else {
             // Check if user has global window property set from cart.html redirect
