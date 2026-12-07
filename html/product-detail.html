@@ -913,20 +913,61 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Sync details card DOM info to retrieve properly on add-to-cart operations
     const infoPanel = document.getElementById("productInfoSection");
-    if (infoPanel) {
-        infoPanel.dataset.id = currentProduct.id;
+    const addToCartBtn = document.getElementById("detailAddToCartBtn");
+    const buyNowBtn = document.getElementById("detailBuyNowBtn");
+    const wishlistBtn = document.getElementById("detailWishlistBtn");
+
+    function updateWishlistBtnUI(wishlisted) {
+        if (!wishlistBtn) return;
+        if (wishlisted) {
+            wishlistBtn.classList.add("active");
+            wishlistBtn.innerHTML = "❤️ Wishlisted";
+            wishlistBtn.style.background = "#fee2e2";
+            wishlistBtn.style.color = "#ef4444";
+        } else {
+            wishlistBtn.classList.remove("active");
+            wishlistBtn.innerHTML = "❤ Add to Wishlist";
+            wishlistBtn.style.background = "";
+            wishlistBtn.style.color = "";
+        }
+    }
+
+    function syncDetailActionState() {
+        if (!currentProduct) return;
+        if (infoPanel && currentProduct.id) {
+            infoPanel.dataset.id = currentProduct.id;
+        }
+        if (wishlistBtn && currentProduct.id) {
+            const wishlistItems = JSON.parse(localStorage.getItem("wishlistItems") || "[]");
+            const isWishlisted = wishlistItems.some(i => i.id === currentProduct.id);
+            updateWishlistBtnUI(isWishlisted);
+        }
+    }
+
+    syncDetailActionState();
+
+    // Re-sync action bindings after async backend hydration populates #detailProductTitle
+    const detailTitleEl = document.getElementById("detailProductTitle");
+    if (detailTitleEl && "MutationObserver" in window) {
+        const productTitleObserver = new MutationObserver(() => {
+            syncDetailActionState();
+        });
+        productTitleObserver.observe(detailTitleEl, { childList: true, characterData: true, subtree: true });
     }
 
     // Add to Cart Action
-    const addToCartBtn = document.getElementById("detailAddToCartBtn");
     if (addToCartBtn) {
         addToCartBtn.addEventListener("click", (e) => {
+            if (!currentProduct) {
+                alert("Product details are still loading. Please wait a moment.");
+                return;
+            }
             if (!currentProduct.inStock) {
                 alert("Sorry, this item is out of stock.");
                 return;
             }
             if (window.addToCart && window.extractProductInfo) {
-                const qtyVal = parseInt(qtyValEl.innerText) || 1;
+                const qtyVal = (qtyValEl && parseInt(qtyValEl.innerText, 10)) || 1;
                 
                 // Construct a mock product block to send to cart
                 const item = {
@@ -945,15 +986,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Buy Now Action
-    const buyNowBtn = document.getElementById("detailBuyNowBtn");
     if (buyNowBtn) {
         buyNowBtn.addEventListener("click", () => {
+            if (!currentProduct) {
+                alert("Product details are still loading. Please wait a moment.");
+                return;
+            }
             if (!currentProduct.inStock) {
                 alert("Sorry, this item is out of stock.");
                 return;
             }
             if (window.addToCart) {
-                const qtyVal = parseInt(qtyValEl.innerText) || 1;
+                const qtyVal = (qtyValEl && parseInt(qtyValEl.innerText, 10)) || 1;
                 const item = {
                     id: currentProduct.id,
                     name: currentProduct.name,
@@ -967,20 +1011,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Wishlist Action
-    const wishlistBtn = document.getElementById("detailWishlistBtn");
     if (wishlistBtn) {
-        // Init active state
-        const wishlistItems = JSON.parse(localStorage.getItem("wishlistItems") || "[]");
-        const isWishlisted = wishlistItems.some(i => i.id === currentProduct.id);
-        
-        if (isWishlisted) {
-            wishlistBtn.classList.add("active");
-            wishlistBtn.innerHTML = "❤️ Wishlisted";
-            wishlistBtn.style.background = "#fee2e2";
-            wishlistBtn.style.color = "#ef4444";
-        }
-
         wishlistBtn.addEventListener("click", (e) => {
+            if (!currentProduct) {
+                alert("Product details are still loading. Please wait a moment.");
+                return;
+            }
             if (window.toggleItemInWishlist) {
                 const item = {
                     id: currentProduct.id,
@@ -990,19 +1026,9 @@ document.addEventListener("DOMContentLoaded", () => {
                     brand: currentProduct.brand
                 };
                 const added = window.toggleItemInWishlist(item);
-                
-                if (added) {
-                    wishlistBtn.classList.add("active");
-                    wishlistBtn.innerHTML = "❤️ Wishlisted";
-                    wishlistBtn.style.background = "#fee2e2";
-                    wishlistBtn.style.color = "#ef4444";
-                    if (window.createFloatingFeedback) window.createFloatingFeedback(e, "❤️");
-                } else {
-                    wishlistBtn.classList.remove("active");
-                    wishlistBtn.innerHTML = "❤ Add to Wishlist";
-                    wishlistBtn.style.background = "";
-                    wishlistBtn.style.color = "";
-                    if (window.createFloatingFeedback) window.createFloatingFeedback(e, "💔");
+                updateWishlistBtnUI(added);
+                if (window.createFloatingFeedback) {
+                    window.createFloatingFeedback(e, added ? "❤️" : "💔");
                 }
             }
         });
