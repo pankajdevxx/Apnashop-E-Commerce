@@ -876,7 +876,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (catParam && categoryConfig[catParam]) {
             activeCategory = catParam;
         } else {
-            activeCategory = "Mobiles";
+            activeCategory = "Mobiles"; 
         }
         fetchUrl += `?category=${encodeURIComponent(activeCategory)}`;
 
