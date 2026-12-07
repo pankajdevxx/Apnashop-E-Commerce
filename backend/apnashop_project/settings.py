@@ -13,12 +13,14 @@ https://docs.djangoproject.com/en/5.0/ref/settings/
 from pathlib import Path
 import importlib.util
 import os
+import socket
 import sys
 from urllib.parse import parse_qs, unquote, urlparse
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR.parent / '.env.local')
 load_dotenv(BASE_DIR.parent / '.env')
 
 # Add parent directory of BASE_DIR to sys.path to locate the 'backend' package
@@ -138,11 +140,61 @@ WSGI_APPLICATION = 'apnashop_project.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.0/ref/settings/#databases
 
+def _is_tcp_reachable(host, port, timeout=0.2):
+    try:
+        with socket.create_connection((host, int(port)), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
 def _build_database_config():
     if os.environ.get('DJANGO_USE_SQLITE', '').lower() in ('true', '1', 'yes'):
         return {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db.sqlite3',
+        }
+
+    is_migration_cmd = any(cmd in sys.argv for cmd in ('migrate', 'makemigrations', 'showmigrations'))
+    postgres_url = ''
+    using_unpooled_pg = False
+    if is_migration_cmd:
+        for key in ('DATABASE_URL_UNPOOLED', 'POSTGRES_URL_NON_POOLING', 'DATABASE_URL', 'POSTGRES_URL'):
+            candidate = os.environ.get(key, '').strip()
+            if candidate.startswith(('postgres://', 'postgresql://')):
+                postgres_url = candidate
+                using_unpooled_pg = key in ('DATABASE_URL_UNPOOLED', 'POSTGRES_URL_NON_POOLING')
+                break
+    else:
+        for key in ('DATABASE_URL', 'POSTGRES_URL', 'DATABASE_URL_UNPOOLED', 'POSTGRES_URL_NON_POOLING'):
+            candidate = os.environ.get(key, '').strip()
+            if candidate.startswith(('postgres://', 'postgresql://')):
+                postgres_url = candidate
+                using_unpooled_pg = key in ('DATABASE_URL_UNPOOLED', 'POSTGRES_URL_NON_POOLING')
+                break
+
+    if postgres_url:
+        parsed = urlparse(postgres_url)
+        query = parse_qs(parsed.query)
+        pg_host = parsed.hostname or 'localhost'
+        pg_options = {}
+        sslmode = (query.get('sslmode') or [''])[0].strip()
+        if sslmode:
+            pg_options['sslmode'] = sslmode
+        elif pg_host not in ('localhost', '127.0.0.1'):
+            pg_options['sslmode'] = 'require'
+
+        return {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': unquote(parsed.path.lstrip('/')),
+            'USER': unquote(parsed.username or ''),
+            'PASSWORD': unquote(parsed.password or ''),
+            'HOST': pg_host,
+            'PORT': str(parsed.port or 5432),
+            'CONN_MAX_AGE': int(os.environ.get('DJANGO_CONN_MAX_AGE', '0')),
+            'CONN_HEALTH_CHECKS': True,
+            'DISABLE_SERVER_SIDE_CURSORS': not using_unpooled_pg,
+            'OPTIONS': pg_options,
         }
 
     options = {
@@ -172,6 +224,14 @@ def _build_database_config():
             'OPTIONS': options,
         }
 
+    mysql_host = os.environ.get('MYSQL_HOST', '').strip()
+    mysql_port = os.environ.get('MYSQL_PORT', '3306')
+    if not IS_VERCEL and not mysql_host and not _is_tcp_reachable('127.0.0.1', mysql_port):
+        return {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+
     if os.environ.get('MYSQL_SSL_CA'):
         options['ssl'] = {'ca': os.environ['MYSQL_SSL_CA']}
     elif os.environ.get('MYSQL_SSL', '').lower() in ('true', '1', 'yes', 'required'):
@@ -182,8 +242,8 @@ def _build_database_config():
         'NAME': os.environ.get('MYSQL_DATABASE', 'ApnaShop Platform Database'),
         'USER': os.environ.get('MYSQL_USER', 'root'),
         'PASSWORD': os.environ.get('MYSQL_PASSWORD', 'pankaj@12'),
-        'HOST': os.environ.get('MYSQL_HOST', 'localhost'),
-        'PORT': os.environ.get('MYSQL_PORT', '3306'),
+        'HOST': mysql_host or 'localhost',
+        'PORT': mysql_port,
         'CONN_MAX_AGE': int(os.environ.get('DJANGO_CONN_MAX_AGE', '0')),
         'CONN_HEALTH_CHECKS': True,
         'OPTIONS': options,

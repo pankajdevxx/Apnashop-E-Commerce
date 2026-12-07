@@ -6,9 +6,10 @@ from django.conf import settings
 from django.shortcuts import get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Q, Avg
-from django.http import JsonResponse, HttpResponse
+from django.http import JsonResponse, HttpResponse, Http404
+from django.utils.crypto import get_random_string
 from django.views.decorators.csrf import csrf_exempt
 
 from .models import (
@@ -19,6 +20,7 @@ from .forms import (
     UserRegistrationForm, UserLoginForm, UserProfileForm, 
     ProductForm, ReviewForm, OrderForm
 )
+from .catalog_seed import ensure_catalog_seeded, resolve_product_by_sku
 from .jwt_utils import encode_jwt, decode_jwt
 from .email_utils import send_registration_welcome_email
 
@@ -355,14 +357,35 @@ def profile_api(request):
 # --- PRODUCT API VIEWS ---
 
 @api_view(['GET'])
+def health_api(request):
+    try:
+        connection.ensure_connection()
+        product_count = Product.objects.count()
+        return {
+            'success': True,
+            'status': 'healthy',
+            'database': connection.vendor,
+            'products': product_count,
+        }
+    except Exception as exc:
+        return JsonResponse(
+            {'success': False, 'status': 'unhealthy', 'error': str(exc)},
+            status=503,
+        )
+
+
+@api_view(['GET'])
 def product_list_api(request):
+    data = request.data
+    supplier_only = data.get('supplierOnly')
+    if supplier_only not in ['true', True, 1, '1']:
+        ensure_catalog_seeded()
+
     products = Product.objects.filter(
         Q(supplier__isnull=True) | Q(supplier_details__status='APPROVED') | Q(supplier_details__isnull=True)
     ).distinct()
-    data = request.data
 
     # 0. Filter by supplier (for supplier dashboard)
-    supplier_only = data.get('supplierOnly')
     if supplier_only in ['true', True, 1, '1']:
         user = request.user if (hasattr(request, 'user') and request.user.is_authenticated) else None
         if user and isinstance(user, User) and getattr(getattr(user, 'profile', None), 'user_type', '') == 'supplier':
@@ -428,7 +451,7 @@ def product_list_api(request):
     # Format product objects into dictionary list
     product_list = []
     for p in products:
-        original_price = round(p.price / (1 - p.discount/100)) if p.discount > 0 else p.price
+        original_price = round(p.price / (1 - p.discount / 100)) if 0 < p.discount < 100 else p.price
         product_list.append({
             'id': p.sku,
             'category': p.category,
@@ -450,13 +473,16 @@ def product_list_api(request):
 
 @api_view(['GET'])
 def product_detail_api(request, sku):
-    product = get_object_or_404(
+    ensure_catalog_seeded()
+    product = resolve_product_by_sku(
         Product.objects.filter(
             Q(supplier__isnull=True) | Q(supplier_details__status='APPROVED') | Q(supplier_details__isnull=True)
         ),
-        sku=sku,
+        sku,
     )
-    original_price = round(product.price / (1 - product.discount/100)) if product.discount > 0 else product.price
+    if not product:
+        raise Http404('Product not found.')
+    original_price = round(product.price / (1 - product.discount / 100)) if 0 < product.discount < 100 else product.price
     
     # Fetch reviews
     reviews = []
@@ -532,7 +558,10 @@ def product_delete_api(request, sku):
 
 @api_view(['POST'])
 def add_review_api(request, sku):
-    product = get_object_or_404(Product, sku=sku)
+    ensure_catalog_seeded()
+    product = resolve_product_by_sku(Product.objects, sku)
+    if not product:
+        raise Http404('Product not found.')
     form = ReviewForm(request.data)
     if form.is_valid():
         review = form.save(commit=False)
@@ -548,6 +577,7 @@ def add_review_api(request, sku):
         return {
             'success': True,
             'message': 'Review submitted successfully!',
+            'rating': float(product.rating),
             'review': {
                 'name': review.name,
                 'rating': review.rating,
@@ -555,13 +585,14 @@ def add_review_api(request, sku):
                 'date': review.date.strftime('%d %B %Y')
             }
         }
-    return {'success': False, 'errors': form.errors}
+    return {'success': False, 'errors': {field: error_list[0] for field, error_list in form.errors.items()}}
 
 
 # --- ORDER API VIEWS ---
 
 @api_view(['POST'])
 def place_order_api(request):
+    ensure_catalog_seeded()
     data = request.data
     cart_items = data.get('cartItems', [])
     shipping_info = data.get('shippingInfo', {})
@@ -570,12 +601,12 @@ def place_order_api(request):
         return {'success': False, 'error': 'Cart is empty.'}
 
     validated_items = []
+    public_products = Product.objects.filter(
+        Q(supplier__isnull=True) | Q(supplier_details__status='APPROVED') | Q(supplier_details__isnull=True)
+    )
     for item in cart_items:
         product_sku = _clean_text(item.get('id'))
-        product = Product.objects.filter(
-            Q(supplier__isnull=True) | Q(supplier_details__status='APPROVED') | Q(supplier_details__isnull=True),
-            sku=product_sku,
-        ).first() if product_sku else None
+        product = resolve_product_by_sku(public_products, product_sku) if product_sku else None
         quantity = _clean_int(item.get('quantity', 1), default=0)
         if not product or quantity < 1:
             return {'success': False, 'error': 'Cart contains an unavailable product or invalid quantity.'}
@@ -608,7 +639,7 @@ def place_order_api(request):
             user = User.objects.create_user(
                 username=username,
                 email=email or f"{username}@apnashop.local",
-                password=User.objects.make_random_password(),
+                password=get_random_string(16),
                 first_name=name
             )
             UserProfile.objects.get_or_create(
@@ -737,7 +768,7 @@ def user_orders_api(request):
                     'items': []
                 }
             
-            orig_price = round(item.product.price / (1 - item.product.discount/100)) if item.product and item.product.discount > 0 else item.price
+            orig_price = round(item.product.price / (1 - item.product.discount / 100)) if item.product and 0 < item.product.discount < 100 else item.price
             orders_dict[o.order_id]['items'].append({
                 'id': item.product.sku if item.product else '',
                 'name': item.product_name,
@@ -755,7 +786,7 @@ def user_orders_api(request):
         for o in orders:
             items = []
             for item in o.items.all():
-                orig_price = round(item.product.price / (1 - item.product.discount/100)) if item.product and item.product.discount > 0 else item.price
+                orig_price = round(item.product.price / (1 - item.product.discount / 100)) if item.product and 0 < item.product.discount < 100 else item.price
                 items.append({
                     'id': item.product.sku if item.product else '',
                     'name': item.product_name,

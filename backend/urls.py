@@ -3,6 +3,9 @@ from . import views
 from . import supplier_api, supplier_pages
 
 urlpatterns = [
+    # Health Endpoint
+    path('api/health/', views.health_api, name='health_api'),
+
     # Auth Endpoints
     path('api/auth/register/', views.register_api, name='register_api'),
     path('api/auth/login/', views.login_api, name='login_api'),
