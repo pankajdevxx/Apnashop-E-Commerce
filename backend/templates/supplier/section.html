@@ -1,0 +1,27 @@
+{% extends 'supplier/base.html' %}
+{% block content %}
+<section class="page-heading">
+    <div><p class="eyebrow">SUPPLIER WORKSPACE</p><h1>{{ title }}</h1><p class="page-subtitle">{{ subtitle }}</p></div>
+    <div class="heading-actions" id="headingActions"></div>
+</section>
+{% if verification_status != 'APPROVED' %}
+<div class="verification-banner"><strong>Verification pending</strong><span>Some store operations unlock after your business is approved.</span><a href="/supplier/onboarding/">Continue verification</a></div>
+{% endif %}
+{% if section == 'dashboard' %}
+<section class="metric-grid" id="dashboardMetrics" aria-label="Store metrics"><div class="metric-card skeleton"></div><div class="metric-card skeleton"></div><div class="metric-card skeleton"></div><div class="metric-card skeleton"></div></section>
+<section class="dashboard-grid">
+    <article class="panel chart-panel"><div class="panel-heading"><div><h2>Sales overview</h2><p>Recent revenue from your orders</p></div><span class="panel-period">Last 30 days</span></div><canvas id="salesChart" height="250" aria-label="Sales overview chart"></canvas><p class="empty-state" id="salesEmpty" hidden>No sales data available yet.</p></article>
+    <article class="panel"><div class="panel-heading"><div><h2>Order overview</h2><p>Fulfillment status</p></div></div><div class="status-list" id="orderOverview"></div></article>
+</section>
+<section class="panel table-panel"><div class="panel-heading"><div><h2>Top products</h2><p>Best performing items</p></div><a href="/supplier/products/">View products</a></div><div id="topProducts" class="table-wrap"></div></section>
+{% else %}
+<section class="panel section-panel">
+    <div class="section-toolbar" id="sectionToolbar">
+        <label class="search-field"><span>Search</span><input id="sectionSearch" type="search" placeholder="Search {{ title|lower }}"></label>
+        <label class="filter-field" id="statusFilterWrap" hidden><span>Status</span><select id="statusFilter"><option value="">All statuses</option></select></label>
+        <button class="button button-primary" id="sectionPrimaryAction" type="button" hidden></button>
+    </div>
+    <div class="section-content" id="sectionContent"><div class="loading-state">Loading {{ title|lower }}…</div></div>
+</section>
+{% endif %}
+{% endblock %}

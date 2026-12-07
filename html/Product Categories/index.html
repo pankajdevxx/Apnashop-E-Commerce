@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ApNASHOp - Product Categories</title>
+    <link rel="stylesheet" href="../../css/style.css?v=2.0">
+    <link rel="stylesheet" href="../../css/product.css">
+    <link rel="stylesheet" href="../../css/category-page.css">
+    <link rel="stylesheet" href="../../css/responsive.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .categories-directory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 24px;
+            padding: 20px 0 60px;
+        }
+        .category-hub-card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 28px 24px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.05);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            text-decoration: none;
+            color: #1e293b;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+        .category-hub-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 35px rgba(15, 23, 42, 0.1);
+            border-color: var(--orange-primary, #ff8c00);
+        }
+        .category-hub-card .hub-icon {
+            width: 64px;
+            height: 64px;
+            min-width: 64px;
+            border-radius: 16px;
+            background: #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease;
+        }
+        .category-hub-card:hover .hub-icon {
+            transform: scale(1.12);
+        }
+        .category-hub-card .hub-icon svg {
+            width: 44px;
+            height: 44px;
+        }
+        .category-hub-card h3 {
+            margin: 0 0 6px 0;
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .category-hub-card p {
+            margin: 0;
+            font-size: 13px;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body class="category-page-shell">
+<header>
+    <nav class="navbar category-page-topbar">
+        <div class="logo">
+            <h1>
+                <a href="../index.html" class="logo-link">
+                    <span class="apna">ApNA</span><span class="shop">sHOp</span>
+                </a>
+            </h1>
+        </div>
+
+        <div class="search-box">
+            <input type="text" placeholder="Search products...">
+            <button type="button" aria-label="Search products"><i class="fas fa-search"></i></button>
+        </div>
+
+        <div class="icons">
+            <div class="nav-dropdown-wrapper">
+                <a href="#" class="login-btn dropdown-toggle">
+                    <div class="icon-wrapper"><i class="fas fa-user"></i></div>
+                    <span id="navAccountText">Login</span>
+                </a>
+                <div class="nav-dropdown-menu">
+                    <a href="#" class="dropdown-item" id="dropdownLoginBtn"><i class="fas fa-sign-in-alt"></i> Login / Register</a>
+                    <a href="../profile.html" class="dropdown-item logged-in-only"><i class="fas fa-user-circle"></i> My Profile</a>
+                    <a href="../orders.html" class="dropdown-item logged-in-only"><i class="fas fa-boxes"></i> My Orders</a>
+                    <a href="#" class="dropdown-item wishlist-link logged-in-only"><i class="fas fa-heart"></i> Wishlist (<span id="wishlist-count-dropdown">0</span>)</a>
+                    <a href="#" class="dropdown-item logged-in-only" id="dropdownSignOutBtn"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+                </div>
+            </div>
+
+            <a href="#" class="wishlist-link logged-in-only" id="navWishlistBtn" title="Wishlist">
+                <div class="icon-wrapper">
+                    <i class="fas fa-heart"></i>
+                    <span class="badge" id="wishlist-count">0</span>
+                </div>
+                <span>Wishlist</span>
+            </a>
+
+            <a href="#" class="cart-link">
+                <div class="icon-wrapper">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span class="badge" id="cart-count">0</span>
+                </div>
+                <span>Cart</span>
+            </a>
+        </div>
+    </nav>
+    <nav class="category-navbar">
+        <ul id="categoryNavList"></ul>
+    </nav>
+</header>
+
+<main class="category-page-main">
+    <div style="text-align: center; margin: 30px 0 40px;">
+        <h1 style="font-size: 36px; font-weight: 800; color: #0f172a; margin-bottom: 12px;">Explore All Product Categories</h1>
+        <p style="font-size: 16px; color: #64748b; max-width: 600px; margin: 0 auto;">Browse through our 18 hand-curated department stores. Click any category to explore exclusive deals, top brands, and high-rated items.</p>
+    </div>
+
+    <div class="categories-directory-grid">
+        
+            <a href="mobiles.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Mobiles"></div>
+                <div>
+                    <h3>Mobiles</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="laptops.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Laptops"></div>
+                <div>
+                    <h3>Laptops</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="electronics.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Electronics"></div>
+                <div>
+                    <h3>Electronics</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="fashion.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Fashion"></div>
+                <div>
+                    <h3>Fashion</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="footwear.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Footwear"></div>
+                <div>
+                    <h3>Footwear</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="watches.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Watches"></div>
+                <div>
+                    <h3>Watches</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="beauty.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Beauty"></div>
+                <div>
+                    <h3>Beauty</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="bags.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Bags"></div>
+                <div>
+                    <h3>Bags</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="home-kitchen.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Home & Kitchen"></div>
+                <div>
+                    <h3>Home & Kitchen</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="furniture.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Furniture"></div>
+                <div>
+                    <h3>Furniture</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="appliances.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Appliances"></div>
+                <div>
+                    <h3>Appliances</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="books.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Books"></div>
+                <div>
+                    <h3>Books</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="gaming.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Gaming"></div>
+                <div>
+                    <h3>Gaming</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="sports.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Sports"></div>
+                <div>
+                    <h3>Sports</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="automotive.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Automotive"></div>
+                <div>
+                    <h3>Automotive</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="baby-products.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Baby"></div>
+                <div>
+                    <h3>Baby Products</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="pet-supplies.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Pets"></div>
+                <div>
+                    <h3>Pet Supplies</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+            <a href="grocery.html" class="category-hub-card">
+                <div class="hub-icon category-icon-wrapper" data-category="Grocery"></div>
+                <div>
+                    <h3>Grocery</h3>
+                    <p>50+ Handpicked Products & Deals &rarr;</p>
+                </div>
+            </a>
+        
+    </div>
+</main>
+
+<footer class="footer">
+    <div class="footer-container">
+        <div class="footer-box">
+            <h3>ApNAshOp</h3>
+            <p>Your one-stop online shopping destination for daily needs, style, gadgets and home essentials.</p>
+        </div>
+        <div class="footer-box">
+            <h3>Quick Links</h3>
+            <a href="../index.html">Home</a><br>
+            <a href="../categories.html">Categories</a><br>
+            <a href="../products.html">Shop</a><br>
+            <a href="../orders.html">Orders</a>
+        </div>
+        <div class="footer-box">
+            <h3>Customer Support</h3>
+            <a href="../profile.html">Help Center</a><br>
+            <a href="../orders.html">Track Order</a><br>
+            <a href="../checkout.html">Checkout</a>
+        </div>
+    </div>
+    <div class="footer-bottom">© 2026 ApNAshOp | All Rights Reserved</div>
+</footer>
+
+<script src="../../js/products.js" defer></script>
+<script src="../../js/cart.js?v=2.0" defer></script>
+<script src="../../js/script.js?v=2.0" defer></script>
+</body>
+</html>

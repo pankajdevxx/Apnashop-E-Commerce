@@ -1,0 +1,71 @@
+{% extends 'supplier/base.html' %}
+{% block content %}
+<section class="page-heading onboarding-heading">
+    <div><p class="eyebrow">SELL WITH APNASHOP</p><h1>Set up your supplier account</h1><p class="page-subtitle">Complete your business profile to submit it for verification.</p></div>
+    <span class="status-badge status-{{ verification_status|lower }}">{{ verification_status|title }}</span>
+</section>
+{% if verification_status == 'REJECTED' %}<div class="verification-banner is-error"><strong>Updates required</strong><span id="rejectionReason"></span></div>{% endif %}
+<div class="onboarding-layout">
+    <aside class="step-rail" aria-label="Onboarding steps">
+        <button class="step-item is-current" type="button" data-step-link="0"><span>01</span><span><strong>Business information</strong><small>Store identity and contact</small></span></button>
+        <button class="step-item" type="button" data-step-link="1"><span>02</span><span><strong>Business address</strong><small>Registered and pickup address</small></span></button>
+        <button class="step-item" type="button" data-step-link="2"><span>03</span><span><strong>KYC information</strong><small>Identity and supporting files</small></span></button>
+        <button class="step-item" type="button" data-step-link="3"><span>04</span><span><strong>Bank information</strong><small>Settlement account details</small></span></button>
+    </aside>
+    <form class="panel onboarding-form" id="onboardingForm" novalidate>
+        <div class="form-progress"><span id="stepProgress"></span></div>
+        <section class="onboarding-step is-visible" data-step="0">
+            <div class="form-section-heading"><span>STEP 01</span><h2>Business information</h2><p>Tell us how your store will appear to customers.</p></div>
+            <div class="form-grid">
+                <label class="form-field">Business / Store Name<input name="store_name" required maxlength="160" autocomplete="organization"></label>
+                <label class="form-field">Business Type<select name="business_type" required><option value="">Select type</option><option value="INDIVIDUAL">Individual</option><option value="PROPRIETORSHIP">Proprietorship</option><option value="PARTNERSHIP">Partnership</option><option value="PRIVATE_LIMITED">Private Limited</option><option value="OTHER">Other</option></select></label>
+                <label class="form-field">Business Email<input name="business_email" type="email" required autocomplete="email"></label>
+                <label class="form-field">Business Phone<input name="business_phone" type="tel" required pattern="[0-9+()\s-]{10,18}"></label>
+                <label class="form-field field-span">Business Description<textarea name="description" rows="4" maxlength="3000" placeholder="Describe the products and service you provide"></textarea></label>
+                <label class="form-field">Store Logo<input name="logo" type="file" accept=".png,.jpg,.jpeg,.webp"></label>
+                <label class="form-field">Store Banner<input name="banner" type="file" accept=".png,.jpg,.jpeg,.webp"></label>
+            </div>
+        </section>
+        <section class="onboarding-step" data-step="1">
+            <div class="form-section-heading"><span>STEP 02</span><h2>Business address</h2><p>Use the address tied to your business records.</p></div>
+            <div class="form-grid">
+                <label class="form-field field-span">Address<textarea name="address" rows="3" required></textarea></label>
+                <label class="form-field">City<input name="city" required></label>
+                <label class="form-field">State<input name="state" required></label>
+                <label class="form-field">Pincode<input name="pincode" required pattern="[0-9]{4,10}"></label>
+                <label class="form-field">Country<input name="country" value="India" required></label>
+                <label class="form-field field-span">Pickup Address<textarea name="pickup_address" rows="2"></textarea></label>
+                <label class="form-field field-span">Return Address<textarea name="return_address" rows="2"></textarea></label>
+            </div>
+        </section>
+        <section class="onboarding-step" data-step="2">
+            <div class="form-section-heading"><span>STEP 03</span><h2>KYC information</h2><p>Documents must be PDF, JPG, JPEG, or PNG and under 10 MB.</p></div>
+            <div class="form-grid">
+                <label class="form-field">PAN Number<input name="pan_number" required maxlength="20" autocomplete="off"></label>
+                <label class="form-field">GSTIN<input name="gstin" maxlength="20" autocomplete="off"></label>
+                <label class="form-field field-span">Business Registration Number<input name="business_registration_number" maxlength="80"></label>
+                <label class="form-field">KYC Document<input name="kyc_document" type="file" accept=".pdf,.jpg,.jpeg,.png" required></label>
+                <label class="form-field">Business Proof<input name="business_proof" type="file" accept=".pdf,.jpg,.jpeg,.png" required></label>
+                <label class="form-field field-span">Address Proof<input name="address_proof" type="file" accept=".pdf,.jpg,.jpeg,.png" required></label>
+            </div>
+        </section>
+        <section class="onboarding-step" data-step="3">
+            <div class="form-section-heading"><span>STEP 04</span><h2>Bank information</h2><p>Settlement details are private to your supplier account.</p></div>
+            <div class="form-grid">
+                <label class="form-field">Account Holder Name<input name="account_holder_name" required autocomplete="off"></label>
+                <label class="form-field">Bank Name<input name="bank_name" required autocomplete="off"></label>
+                <label class="form-field">Account Number<input name="account_number" inputmode="numeric" required autocomplete="off"></label>
+                <label class="form-field">IFSC Code<input name="ifsc_code" required maxlength="20" autocapitalize="characters"></label>
+                <label class="form-field field-span">UPI ID<input name="upi_id" placeholder="name@bank"></label>
+            </div>
+            <label class="consent-field"><input type="checkbox" name="confirm_details" required><span>I confirm these business, identity, and bank details are accurate.</span></label>
+        </section>
+        <div class="form-actions">
+            <button class="button button-secondary" id="previousStep" type="button" disabled>Back</button>
+            <span class="step-counter" id="stepCounter">Step 1 of 4</span>
+            <button class="button button-primary" id="nextStep" type="button">Continue</button>
+            <button class="button button-primary" id="submitOnboarding" type="submit" hidden>Submit for verification</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ApNASHOp - All Product Categories</title>
+    <link rel="stylesheet" href="../css/style.css?v=2.0">
+    <link rel="stylesheet" href="../css/product.css">
+    <link rel="stylesheet" href="../css/category-page.css">
+    <link rel="stylesheet" href="../css/responsive.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .all-categories-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px 20px 80px;
+        }
+        .all-categories-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .all-categories-header h1 {
+            font-size: 38px;
+            font-weight: 800;
+            color: var(--navy-blue, #0f172a);
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+        .all-categories-header p {
+            font-size: 16px;
+            color: #64748b;
+            max-width: 650px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        .categories-showcase-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 26px;
+        }
+        .category-showcase-card {
+            background: #ffffff;
+            border-radius: 24px;
+            border: 1px solid #e2e8f0;
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+            transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .category-showcase-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12);
+            border-color: var(--orange-primary, #ff8c00);
+        }
+        .category-showcase-top {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            margin-bottom: 16px;
+        }
+        .category-showcase-icon {
+            width: 68px;
+            height: 68px;
+            min-width: 68px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #f8fafc, #edf2f7);
+            border: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease;
+        }
+        .category-showcase-card:hover .category-showcase-icon {
+            transform: scale(1.1) rotate(2deg);
+        }
+        .category-showcase-icon svg {
+            width: 48px;
+            height: 48px;
+        }
+        .category-showcase-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 0 0 4px 0;
+        }
+        .category-showcase-count {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--orange-primary, #ff8c00);
+            background: #fff7ed;
+            padding: 3px 10px;
+            border-radius: 12px;
+        }
+        .category-showcase-desc {
+            font-size: 14px;
+            color: #64748b;
+            line-height: 1.5;
+            margin-bottom: 18px;
+        }
+        .category-showcase-brands {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 22px;
+        }
+        .category-brand-tag {
+            font-size: 11px;
+            font-weight: 600;
+            color: #475569;
+            background: #f1f5f9;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+        .category-showcase-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            border-top: 1px solid #f1f5f9;
+            padding-top: 18px;
+        }
+        .category-explore-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--navy-blue, #0f172a);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 13px;
+            padding: 8px 16px;
+            border-radius: 10px;
+            text-decoration: none;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+        .category-explore-btn:hover {
+            background: var(--orange-primary, #ff8c00);
+            transform: translateY(-2px);
+            color: #ffffff;
+        }
+        .category-catalog-link {
+            font-size: 13px;
+            font-weight: 600;
+            color: #64748b;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+        .category-catalog-link:hover {
+            color: var(--orange-primary, #ff8c00);
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <nav class="navbar">
+        <div class="logo">
+            <h1>
+                <a href="index.html" class="logo-link">
+                    <span class="apna">ApNA</span><span class="shop">sHOp</span>
+                </a>
+            </h1>
+        </div>
+
+        <div class="nav-location-container" id="navLocation" title="Click to refresh location">
+            <i class="fas fa-map-marker-alt location-dot-pulse"></i>
+            <div class="location-stack">
+                <span class="location-label">Deliver to</span>
+                <span class="location-value" id="navLocationAddress">Detecting...</span>
+            </div>
+        </div>
+
+        <div class="search-box">
+            <input type="text" placeholder="Search products...">
+            <button><i class="fas fa-search"></i></button>
+        </div>
+
+        <div class="icons">
+            <div class="nav-dropdown-wrapper">
+                <a href="#" class="login-btn dropdown-toggle">
+                    <div class="icon-wrapper"><i class="fas fa-user"></i></div>
+                    <span id="navAccountText">Login</span>
+                </a>
+                <div class="nav-dropdown-menu">
+                    <a href="#" class="dropdown-item" id="dropdownLoginBtn"><i class="fas fa-sign-in-alt"></i> Login / Register</a>
+                    <a href="profile.html" class="dropdown-item logged-in-only"><i class="fas fa-user-circle"></i> My Profile</a>
+                    <a href="orders.html" class="dropdown-item logged-in-only"><i class="fas fa-boxes"></i> My Orders</a>
+                    <a href="#" class="dropdown-item wishlist-link logged-in-only"><i class="fas fa-heart"></i> Wishlist (<span id="wishlist-count-dropdown">0</span>)</a>
+                    <a href="#" class="dropdown-item logged-in-only" id="dropdownSignOutBtn"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+                </div>
+            </div>
+
+            <a href="#" class="wishlist-link logged-in-only" id="navWishlistBtn" title="Wishlist">
+                <div class="icon-wrapper">
+                    <i class="fas fa-heart"></i>
+                    <span class="badge" id="wishlist-count">0</span>
+                </div>
+                <span>Wishlist</span>
+            </a>
+
+            <a href="#" class="cart-link">
+                <div class="icon-wrapper">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span class="badge" id="cart-count">0</span>
+                </div>
+                <span>Cart</span>
+            </a>
+        </div>
+    </nav>
+
+    <nav class="category-navbar">
+        <ul id="categoryNavList"></ul>
+    </nav>
+</header>
+
+<main class="all-categories-container">
+    <div class="all-categories-header">
+        <h1>Explore All 18 Departments</h1>
+        <p>From cutting-edge smartphones and laptops to premium fashion, home essentials, and fresh groceries, find everything in one destination.</p>
+    </div>
+
+    <div class="categories-showcase-grid" id="categoriesShowcaseGrid">
+        <!-- Dynamically injected via script below -->
+    </div>
+</main>
+
+<footer class="footer">
+    <div class="footer-container">
+        <div class="footer-box">
+            <h3>ApNAshOp</h3>
+            <p>Your one-stop online shopping destination for daily needs, style, gadgets and home essentials.</p>
+        </div>
+        <div class="footer-box">
+            <h3>Quick Links</h3>
+            <a href="index.html">Home</a><br>
+            <a href="categories.html">Categories</a><br>
+            <a href="products.html">Shop Catalog</a><br>
+            <a href="orders.html">Orders</a>
+        </div>
+        <div class="footer-box">
+            <h3>Customer Support</h3>
+            <a href="profile.html">Help Center</a><br>
+            <a href="orders.html">Track Order</a><br>
+            <a href="checkout.html">Checkout</a>
+        </div>
+    </div>
+    <div class="footer-bottom">© 2026 ApNAshOp | All Rights Reserved</div>
+</footer>
+
+<!-- Auth Modal Overlay -->
+<div class="auth-modal-overlay" id="authModal">
+    <div class="auth-modal-card" id="authCard">
+        <button class="auth-close-btn" id="closeAuthBtn" aria-label="Close modal">
+            <i class="fas fa-times"></i>
+        </button>
+        
+        <div class="auth-form-container sign-up-container">
+            <form id="signUpForm">
+                <h2>Create new account</h2>
+                <div class="auth-field-group">
+                    <label for="regName">Name</label>
+                    <input type="text" id="regName" required placeholder="John Doe">
+                </div>
+                <div class="auth-field-group">
+                    <label for="regEmail">Email Address</label>
+                    <input type="email" id="regEmail" required placeholder="yourname@gmail.com">
+                </div>
+                <div class="auth-field-group">
+                    <label for="regPhone">Contact Number</label>
+                    <input type="tel" id="regPhone" required placeholder="9876543210">
+                </div>
+                <div class="auth-field-group">
+                    <label for="regPassword">Password</label>
+                    <input type="password" id="regPassword" required placeholder="••••••••">
+                </div>
+                <div class="auth-field-group">
+                    <label>Signing As</label>
+                    <div class="auth-radio-group">
+                        <label class="auth-radio-label">
+                            <input type="radio" name="regUserType" value="buyer" checked>
+                            <span class="auth-custom-radio"></span> Buyer
+                        </label>
+                        <label class="auth-radio-label">
+                            <input type="radio" name="regUserType" value="supplier">
+                            <span class="auth-custom-radio"></span> Supplier
+                        </label>
+                    </div>
+                </div>
+                <button type="submit" class="auth-btn">SIGN UP</button>
+                <p class="auth-switch-text">Already registered? <a href="#" id="toSignInBtn">Login</a></p>
+            </form>
+        </div>
+
+        <div class="auth-form-container sign-in-container">
+            <form id="signInForm">
+                <h2>Sign in to account</h2>
+                <div class="auth-field-group">
+                    <label for="loginUser">Email / Contact Number</label>
+                    <input type="text" id="loginUser" required placeholder="yourname@gmail.com or Phone number">
+                </div>
+                <div class="auth-field-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="auth-btn">SIGN IN</button>
+                <p class="auth-switch-text">Don't have an account? <a href="#" id="toSignUpBtn">Sign Up</a></p>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Drawers -->
+<div class="drawer-overlay" id="cartDrawerOverlay">
+    <div class="side-drawer" id="cartDrawer">
+        <div class="drawer-header">
+            <h3><i class="fas fa-shopping-cart"></i> Your Cart</h3>
+            <button class="drawer-close-btn" id="closeCartDrawerBtn" aria-label="Close cart"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="drawer-body" id="cartDrawerBody"></div>
+        <div class="drawer-footer">
+            <div class="drawer-subtotal"><span>Subtotal:</span><span class="drawer-subtotal-val" id="cartSubtotal">Rs. 0</span></div>
+            <button class="drawer-checkout-btn" id="checkoutBtn">Checkout Now</button>
+            <button class="drawer-clear-btn" id="clearCartBtn">Clear Cart</button>
+        </div>
+    </div>
+</div>
+
+<div class="drawer-overlay" id="wishlistDrawerOverlay">
+    <div class="side-drawer" id="wishlistDrawer">
+        <div class="drawer-header">
+            <h3><i class="fas fa-heart wishlist-title-icon"></i> Your Wishlist</h3>
+            <button class="drawer-close-btn" id="closeWishlistDrawerBtn" aria-label="Close wishlist"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="drawer-body" id="wishlistDrawerBody"></div>
+        <div class="drawer-footer">
+            <button class="drawer-clear-btn" id="closeWishlistFooterBtn">Close Wishlist</button>
+        </div>
+    </div>
+</div>
+
+<script src="../js/products.js" defer></script>
+<script src="../js/cart.js?v=2.0" defer></script>
+<script src="../js/script.js?v=2.0" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const grid = document.getElementById("categoriesShowcaseGrid");
+    if (!grid || !window.categoryConfig) return;
+
+    let html = "";
+    Object.keys(window.categoryConfig).forEach(cat => {
+        const config = window.categoryConfig[cat];
+        const slug = window.categoryToSlug ? window.categoryToSlug(cat) : cat.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+        const brands = config.brands.slice(0, 5);
+
+        html += `
+            <div class="category-showcase-card">
+                <div>
+                    <div class="category-showcase-top">
+                        <div class="category-showcase-icon category-icon-wrapper" data-category="${cat}">
+                            ${window.categoryIcons ? (window.categoryIcons[cat] || "") : ""}
+                        </div>
+                        <div>
+                            <h3 class="category-showcase-title">${cat}</h3>
+                            <span class="category-showcase-count">50+ Items Available</span>
+                        </div>
+                    </div>
+                    <p class="category-showcase-desc">${config.tagline}</p>
+                    <div class="category-showcase-brands">
+                        ${brands.map(b => `<span class="category-brand-tag">${b}</span>`).join('')}
+                    </div>
+                </div>
+                <div class="category-showcase-actions">
+                    <a href="Product Categories/${slug}.html" class="category-explore-btn">
+                        <i class="fas fa-store"></i> Visit Store
+                    </a>
+                    <a href="products.html?category=${encodeURIComponent(cat)}" class="category-catalog-link">
+                        Filter in Catalog &rarr;
+                    </a>
+                </div>
+            </div>
+        `;
+    });
+    grid.innerHTML = html;
+});
+</script>
+</body>
+</html>

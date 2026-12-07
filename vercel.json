@@ -1,0 +1,31 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "backend/**"
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/html/index.html" },
+    {
+      "source": "/(index|products|product-detail|cart|checkout|categories|login|register|orders|profile|electronics|laptops).html",
+      "destination": "/html/$1.html"
+    },
+    {
+      "source": "/Product%20Categories/(.*)",
+      "destination": "/html/Product%20Categories/$1"
+    },
+    {
+      "source": "/Product Categories/(.*)",
+      "destination": "/html/Product%20Categories/$1"
+    },
+    {
+      "source": "/static/backend/(.*)",
+      "destination": "/backend/static/backend/$1"
+    },
+    { "source": "/api/(.*)", "destination": "/api/index.py" },
+    { "source": "/supplier/(.*)", "destination": "/api/index.py" },
+    { "source": "/admin", "destination": "/api/index.py" },
+    { "source": "/admin/(.*)", "destination": "/api/index.py" }
+  ]
+}

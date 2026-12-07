@@ -1,0 +1,55 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="supplier-section" content="{{ section|default:'onboarding' }}">
+    <title>{{ title|default:'Supplier Onboarding' }} | ApnaShop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'backend/supplier/supplier.css' %}">
+    <script src="{% static 'backend/supplier/supplier.js' %}" defer></script>
+</head>
+<body>
+    <form class="csrf-token-source" hidden>{% csrf_token %}</form>
+    <div class="supplier-app">
+        <aside class="supplier-sidebar" id="supplierSidebar">
+            <a class="brand-lockup" href="/supplier/dashboard/" aria-label="ApnaShop supplier dashboard">
+                <span class="brand-mark">A</span>
+                <span>ApnaShop <small>SUPPLIER</small></span>
+            </a>
+            <nav class="supplier-nav" aria-label="Supplier navigation">
+                {% for slug, item in sections.items %}
+                <a class="nav-link {% if section == slug %}is-active{% endif %}" href="/supplier/{{ slug }}/">
+                    <span class="nav-index">{{ forloop.counter|stringformat:'02d' }}</span>
+                    <span>{{ item.0 }}</span>
+                    {% if slug == 'notifications' %}<span class="nav-count" id="notificationCount" hidden></span>{% endif %}
+                </a>
+                {% endfor %}
+            </nav>
+            <div class="sidebar-foot">
+                <span class="status-dot"></span>
+                <span>Store status <strong>{{ verification_status|default:'PENDING_VERIFICATION'|title }}</strong></span>
+            </div>
+        </aside>
+        <div class="supplier-scrim" id="supplierScrim"></div>
+        <main class="supplier-main">
+            <header class="supplier-topbar">
+                <button class="icon-button menu-toggle" id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+                <div class="topbar-context"><span>ApnaShop / Supplier</span><strong>{{ title|default:'Onboarding' }}</strong></div>
+                <div class="topbar-actions">
+                    <a class="topbar-store-link" href="/supplier/store/">My store</a>
+                    <button class="avatar-button" id="supplierLogout" type="button" title="Log out">↗</button>
+                </div>
+            </header>
+            <div class="page-content">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+    <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+    <dialog class="supplier-modal" id="supplierModal"><form method="dialog"><button class="modal-close" aria-label="Close">×</button></form><div id="modalContent"></div></dialog>
+</body>
+</html>
