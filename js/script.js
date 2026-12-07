@@ -239,13 +239,339 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // 2. Mobile Menu Toggle
-    const menuBtn = document.getElementById("menuBtn");
-    const navLinks = document.getElementById("navLinks");
-    if (menuBtn && navLinks) {
-        menuBtn.addEventListener("click", () => {
-            navLinks.classList.toggle("active");
+    // 2. Mobile Navbar: [All Categories] Dropdown Bar + Animated Hamburger Menu
+    let closeMobileNavMenu = () => {};
+    let closeMobileCategoriesBar = () => {};
+
+    function handleSignOut() {
+        if (confirm("Are you sure you want to sign out?")) {
+            localStorage.removeItem("loggedInUser");
+            localStorage.removeItem("token");
+            notifyAuthChanged();
+            alert("Signed out successfully.");
+            const prefix = (typeof window.getPathPrefix === "function") ? window.getPathPrefix() : "";
+            window.location.href = `${prefix}index.html`;
+        }
+    }
+
+    function initMobileCategoriesBar() {
+        const currentCategoryRaw = new URLSearchParams(window.location.search).get("category")
+            || document.body?.dataset?.category
+            || "";
+        const resolvedCurrent = typeof window.resolveCategory === "function"
+            ? window.resolveCategory(currentCategoryRaw)
+            : currentCategoryRaw;
+
+        document.querySelectorAll(".category-navbar").forEach(categoryNav => {
+            const list = categoryNav.querySelector("ul");
+            if (!list || categoryNav.querySelector(".mobile-all-categories-btn")) return;
+
+            const items = list.querySelectorAll("li");
+            items.forEach((item, idx) => {
+                item.style.setProperty("--cat-index", String(idx));
+            });
+
+            const headerWrap = document.createElement("div");
+            headerWrap.className = "mobile-all-categories-header";
+            headerWrap.innerHTML = `
+                <button type="button" class="mobile-all-categories-btn" aria-expanded="false" aria-label="Toggle All Categories">
+                    <span class="mobile-all-cat-left">
+                        <span class="mobile-all-cat-icon" aria-hidden="true">
+                            <i class="fas fa-th-large"></i>
+                        </span>
+                        <span class="mobile-all-cat-title">All Categories</span>
+                        <span class="mobile-cat-active-pill" data-mobile-active-category></span>
+                    </span>
+                    <span class="mobile-all-cat-right">
+                        <span class="mobile-all-cat-badge">${items.length || 18}</span>
+                        <i class="fas fa-chevron-down mobile-all-cat-chevron" aria-hidden="true"></i>
+                    </span>
+                </button>
+            `;
+
+            categoryNav.prepend(headerWrap);
+
+            const toggleBtn = headerWrap.querySelector(".mobile-all-categories-btn");
+            const activePill = headerWrap.querySelector("[data-mobile-active-category]");
+            if (activePill) {
+                if (resolvedCurrent) {
+                    activePill.textContent = resolvedCurrent;
+                    activePill.style.display = "inline-flex";
+                } else {
+                    activePill.style.display = "none";
+                }
+            }
+
+            const setOpen = (open) => {
+                categoryNav.classList.toggle("mobile-cat-open", open);
+                if (toggleBtn) toggleBtn.setAttribute("aria-expanded", String(open));
+            };
+
+            if (toggleBtn) {
+                toggleBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const willOpen = !categoryNav.classList.contains("mobile-cat-open");
+                    if (willOpen) closeMobileNavMenu();
+                    setOpen(willOpen);
+                });
+            }
+
+            list.addEventListener("click", (e) => {
+                if (e.target.closest("a.category-link") && window.innerWidth <= 768) {
+                    setOpen(false);
+                }
+            });
         });
+
+        closeMobileCategoriesBar = () => {
+            document.querySelectorAll(".category-navbar.mobile-cat-open").forEach(nav => {
+                nav.classList.remove("mobile-cat-open");
+                const btn = nav.querySelector(".mobile-all-categories-btn");
+                if (btn) btn.setAttribute("aria-expanded", "false");
+            });
+        };
+
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest(".category-navbar")) {
+                closeMobileCategoriesBar();
+            }
+        });
+    }
+
+    function initMobileNavbarMenu() {
+        const navbar = document.querySelector(".navbar");
+        if (!navbar || document.getElementById("mobileMenuToggle")) return;
+
+        const prefix = (typeof window.getPathPrefix === "function") ? window.getPathPrefix() : "";
+
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "mobile-menu-toggle";
+        toggleBtn.id = "mobileMenuToggle";
+        toggleBtn.setAttribute("aria-label", "Open navigation menu");
+        toggleBtn.setAttribute("aria-expanded", "false");
+        toggleBtn.setAttribute("aria-controls", "mobileNavMenu");
+        toggleBtn.innerHTML = `
+            <span class="hamburger-lines" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+            </span>
+            <span class="mobile-menu-toggle-text">Menu</span>
+            <span class="mobile-menu-toggle-badge" id="mobileMenuToggleBadge" data-cart-badge="toggle">0</span>
+        `;
+
+        const iconsEl = navbar.querySelector(".icons");
+        if (iconsEl) {
+            iconsEl.insertAdjacentElement("afterend", toggleBtn);
+        } else {
+            navbar.appendChild(toggleBtn);
+        }
+
+        const backdrop = document.createElement("div");
+        backdrop.className = "mobile-menu-backdrop";
+        backdrop.id = "mobileMenuBackdrop";
+        backdrop.setAttribute("aria-hidden", "true");
+
+        const drawer = document.createElement("aside");
+        drawer.className = "mobile-nav-menu";
+        drawer.id = "mobileNavMenu";
+        drawer.setAttribute("role", "dialog");
+        drawer.setAttribute("aria-modal", "true");
+        drawer.setAttribute("aria-label", "Mobile menu");
+        drawer.setAttribute("aria-hidden", "true");
+
+        drawer.innerHTML = `
+            <div class="mobile-menu-header">
+                <div class="mobile-menu-brand">
+                    <span class="mobile-menu-brand-mark"><span class="apna">ApNA</span><span class="shop">sHOp</span></span>
+                    <span class="mobile-menu-brand-sub">Quick Menu</span>
+                </div>
+                <button type="button" class="mobile-menu-close" id="mobileMenuClose" aria-label="Close menu">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="mobile-menu-body">
+                <div class="mobile-menu-section" style="--menu-item-index: 0;">
+                    <button type="button" class="mobile-menu-action mobile-menu-login-btn" id="mobileMenuLoginBtn">
+                        <span class="mobile-menu-action-icon icon-login" aria-hidden="true">
+                            <i class="fas fa-user" id="mobileMenuLoginIcon"></i>
+                        </span>
+                        <span class="mobile-menu-action-text">
+                            <strong id="mobileMenuLoginTitle">Login / Register</strong>
+                            <small id="mobileMenuLoginSubtitle">Sign in for orders &amp; saved wishlist</small>
+                        </span>
+                        <span class="mobile-menu-action-end">
+                            <span class="mobile-menu-pill" id="mobileMenuAuthTag">Sign In</span>
+                            <i class="fas fa-chevron-right mobile-menu-arrow" aria-hidden="true"></i>
+                        </span>
+                    </button>
+                    <div class="mobile-menu-account-actions logged-in-only">
+                        <a href="${prefix}profile.html" class="mobile-menu-subbtn">
+                            <i class="fas fa-user-circle" aria-hidden="true"></i>
+                            <span>Profile</span>
+                        </a>
+                        <a href="${prefix}orders.html" class="mobile-menu-subbtn">
+                            <i class="fas fa-boxes" aria-hidden="true"></i>
+                            <span>Orders</span>
+                        </a>
+                        <button type="button" class="mobile-menu-subbtn is-danger" id="mobileMenuSignOutBtn">
+                            <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
+                            <span>Sign Out</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mobile-menu-section" style="--menu-item-index: 1;">
+                    <button type="button" class="mobile-menu-action mobile-menu-cart-btn" id="mobileMenuCartBtn">
+                        <span class="mobile-menu-action-icon icon-cart" aria-hidden="true">
+                            <i class="fas fa-shopping-cart"></i>
+                        </span>
+                        <span class="mobile-menu-action-text">
+                            <strong>Shopping Cart</strong>
+                            <small data-cart-summary>Your cart is currently empty</small>
+                        </span>
+                        <span class="mobile-menu-action-end">
+                            <span class="mobile-menu-badge is-cart" data-cart-badge="menu">0</span>
+                            <i class="fas fa-chevron-right mobile-menu-arrow" aria-hidden="true"></i>
+                        </span>
+                    </button>
+                </div>
+
+                <div class="mobile-menu-section" style="--menu-item-index: 2;">
+                    <button type="button" class="mobile-menu-action mobile-menu-wishlist-btn" id="mobileMenuWishlistBtn">
+                        <span class="mobile-menu-action-icon icon-wishlist" aria-hidden="true">
+                            <i class="fas fa-heart"></i>
+                        </span>
+                        <span class="mobile-menu-action-text">
+                            <strong>Wishlist</strong>
+                            <small data-wishlist-summary>Sign in to save favorites</small>
+                        </span>
+                        <span class="mobile-menu-action-end">
+                            <span class="mobile-menu-badge is-wishlist" data-wishlist-badge="menu">0</span>
+                            <i class="fas fa-chevron-right mobile-menu-arrow" aria-hidden="true"></i>
+                        </span>
+                    </button>
+                </div>
+
+                <div class="mobile-menu-quick-links" style="--menu-item-index: 3;">
+                    <a href="${prefix}categories.html" class="mobile-menu-quick-link">
+                        <i class="fas fa-th-large" aria-hidden="true"></i>
+                        <span>All Categories</span>
+                    </a>
+                    <a href="${prefix}products.html" class="mobile-menu-quick-link">
+                        <i class="fas fa-store" aria-hidden="true"></i>
+                        <span>Shop All</span>
+                    </a>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(backdrop);
+        document.body.appendChild(drawer);
+
+        const closeBtn = drawer.querySelector("#mobileMenuClose");
+        const loginActionBtn = drawer.querySelector("#mobileMenuLoginBtn");
+        const cartActionBtn = drawer.querySelector("#mobileMenuCartBtn");
+        const wishlistActionBtn = drawer.querySelector("#mobileMenuWishlistBtn");
+        const signOutActionBtn = drawer.querySelector("#mobileMenuSignOutBtn");
+
+        const setMenuOpen = (open) => {
+            toggleBtn.classList.toggle("is-open", open);
+            toggleBtn.setAttribute("aria-expanded", String(open));
+            toggleBtn.setAttribute("aria-label", open ? "Close navigation menu" : "Open navigation menu");
+            drawer.classList.toggle("is-open", open);
+            drawer.setAttribute("aria-hidden", String(!open));
+            backdrop.classList.toggle("is-open", open);
+            backdrop.setAttribute("aria-hidden", String(!open));
+            document.body.classList.toggle("mobile-menu-open", open);
+        };
+
+        closeMobileNavMenu = () => setMenuOpen(false);
+
+        toggleBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const willOpen = !drawer.classList.contains("is-open");
+            if (willOpen) closeMobileCategoriesBar();
+            setMenuOpen(willOpen);
+        });
+
+        if (closeBtn) closeBtn.addEventListener("click", closeMobileNavMenu);
+        backdrop.addEventListener("click", closeMobileNavMenu);
+
+        if (loginActionBtn) {
+            loginActionBtn.addEventListener("click", () => {
+                closeMobileNavMenu();
+                const user = readLoggedInUser();
+                if (user) {
+                    window.location.href = `${prefix}profile.html`;
+                } else if (typeof window.openAuthModal === "function") {
+                    window.openAuthModal("signin");
+                } else {
+                    window.location.href = `${prefix}login.html`;
+                }
+            });
+        }
+
+        if (cartActionBtn) {
+            cartActionBtn.addEventListener("click", () => {
+                closeMobileNavMenu();
+                if (typeof window.openCartDrawer === "function") {
+                    window.openCartDrawer();
+                } else {
+                    window.location.href = `${prefix}cart.html`;
+                }
+            });
+        }
+
+        if (wishlistActionBtn) {
+            wishlistActionBtn.addEventListener("click", () => {
+                closeMobileNavMenu();
+                if (typeof window.openWishlistDrawer === "function") {
+                    window.openWishlistDrawer();
+                } else {
+                    const fallbackWishlist = document.querySelector(".wishlist-link");
+                    if (fallbackWishlist) fallbackWishlist.click();
+                }
+            });
+        }
+
+        if (signOutActionBtn) {
+            signOutActionBtn.addEventListener("click", () => {
+                closeMobileNavMenu();
+                handleSignOut();
+            });
+        }
+
+        drawer.querySelectorAll("a").forEach(link => {
+            link.addEventListener("click", closeMobileNavMenu);
+        });
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                if (drawer.classList.contains("is-open")) closeMobileNavMenu();
+                closeMobileCategoriesBar();
+            }
+        });
+
+        window.addEventListener("resize", () => {
+            if (window.innerWidth > 768) {
+                closeMobileNavMenu();
+                closeMobileCategoriesBar();
+            }
+        });
+
+        if (typeof window.updateCartBadge === "function") {
+            window.updateCartBadge();
+        }
+        if (typeof window.updateWishlistBadge === "function") {
+            window.updateWishlistBadge();
+        }
+    }
+
+    if (!authPage) {
+        initMobileCategoriesBar();
+        initMobileNavbarMenu();
     }
 
     // 3. Scroll Entry Animations, Progress Bar & Parallax Effects
@@ -552,6 +878,26 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
 
+        // Sync mobile menu account card
+        const mobileLoginTitle = document.getElementById("mobileMenuLoginTitle");
+        const mobileLoginSubtitle = document.getElementById("mobileMenuLoginSubtitle");
+        const mobileLoginIcon = document.getElementById("mobileMenuLoginIcon");
+        const mobileAuthTag = document.getElementById("mobileMenuAuthTag");
+        if (mobileLoginTitle && mobileLoginSubtitle && mobileLoginIcon && mobileAuthTag) {
+            if (loggedInUserObj) {
+                const displayName = loggedInUserObj.name || loggedInUserObj.email || "Account";
+                mobileLoginTitle.textContent = `Hi, ${displayName.split(" ")[0]}`;
+                mobileLoginSubtitle.textContent = loggedInUserObj.email || "Manage profile & orders";
+                mobileLoginIcon.className = "fas fa-user-circle";
+                mobileAuthTag.textContent = "Account";
+            } else {
+                mobileLoginTitle.textContent = "Login / Register";
+                mobileLoginSubtitle.textContent = "Sign in for orders & saved wishlist";
+                mobileLoginIcon.className = "fas fa-user";
+                mobileAuthTag.textContent = "Sign In";
+            }
+        }
+
         // Sync wishlist count badge inside dropdown & navbar if update function is ready
         if (window.updateWishlistBadge) {
             window.updateWishlistBadge();
@@ -641,14 +987,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (dropdownSignOutBtn) {
             dropdownSignOutBtn.addEventListener("click", (e) => {
                 e.preventDefault();
-                if (confirm("Are you sure you want to sign out?")) {
-                    localStorage.removeItem("loggedInUser");
-                    localStorage.removeItem("token");
-                    notifyAuthChanged();
-                    alert("Signed out successfully.");
-                    const prefix = (typeof window.getPathPrefix === "function") ? window.getPathPrefix() : "";
-                    window.location.href = `${prefix}index.html`;
-                }
+                handleSignOut();
             });
         }
 

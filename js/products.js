@@ -440,8 +440,20 @@ function highlightActiveCategory(activeCategory) {
         link.style.borderBottom = "";
         link.style.paddingBottom = "";
 
-        if (isActive && typeof link.scrollIntoView === "function") {
+        const categoryNav = link.closest(".category-navbar");
+        const canScrollIntoView = window.innerWidth > 768 || (categoryNav && categoryNav.classList.contains("mobile-cat-open"));
+        if (isActive && canScrollIntoView && typeof link.scrollIntoView === "function") {
             link.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+        }
+    });
+
+    document.querySelectorAll("[data-mobile-active-category]").forEach(pill => {
+        if (resolved) {
+            pill.textContent = resolved;
+            pill.style.display = "inline-flex";
+        } else {
+            pill.textContent = "";
+            pill.style.display = "none";
         }
     });
 }
