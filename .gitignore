@@ -1,8 +1,9 @@
 .env
+.env*
+!.env.example
 .venv/
 venv/
+.vercel/
 __pycache__/
 *.py[cod]
 auto-push.ps1
-.vercel
-.env*
