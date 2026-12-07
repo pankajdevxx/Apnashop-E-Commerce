@@ -573,4 +573,4 @@ class CatalogAndHealthApiTests(TestCase):
 
         edge_res = self.client.get('/api/products/edge-discount-100/')
         self.assertEqual(edge_res.status_code, 200)
-        self.assertEqual(edge_res.json()['product']['mrp'], 999)
+        self.assertEqual(edge_res.json()['product']['originalPrice'], 999)
