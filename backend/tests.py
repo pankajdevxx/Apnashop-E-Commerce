@@ -510,3 +510,66 @@ class EmailNotificationTests(TestCase):
         sent = mail.outbox[-1]
         self.assertEqual(sent.to, ['priya.patel@example.com'])
         self.assertEqual(sent.subject, WELCOME_EMAIL_SUBJECT)
+
+
+class CatalogAndHealthApiTests(TestCase):
+    def test_seed_catalog_and_legacy_sku_resolution(self):
+        from .catalog_seed import resolve_product_by_sku, seed_catalog_products
+        from .models import Product
+
+        created = seed_catalog_products(per_category=2)
+        self.assertEqual(created, 36)
+        self.assertEqual(Product.objects.count(), 36)
+
+        # Idempotent re-run should not duplicate records
+        seed_catalog_products(per_category=2)
+        self.assertEqual(Product.objects.count(), 36)
+
+        resolved_home = resolve_product_by_sku(Product.objects.all(), 'home & kitchen-1')
+        self.assertIsNotNone(resolved_home)
+        self.assertEqual(resolved_home.sku, 'home-kitchen-1')
+
+        resolved_baby = resolve_product_by_sku(Product.objects.all(), 'baby-products-1')
+        self.assertIsNotNone(resolved_baby)
+        self.assertEqual(resolved_baby.sku, 'baby-1')
+
+        resolved_pets = resolve_product_by_sku(Product.objects.all(), 'pet-supplies-1')
+        self.assertIsNotNone(resolved_pets)
+        self.assertEqual(resolved_pets.sku, 'pets-1')
+
+    def test_health_and_product_endpoints(self):
+        from .catalog_seed import seed_catalog_products
+        from .models import Product
+
+        seed_catalog_products(per_category=2)
+        Product.objects.create(
+            sku='edge-discount-100',
+            category='Mobiles',
+            name='Free Promo Item',
+            brand='TestBrand',
+            price=999,
+            discount=100,
+            rating='4.5',
+            in_stock=True,
+        )
+
+        health_res = self.client.get('/api/health/')
+        self.assertEqual(health_res.status_code, 200)
+        health_data = health_res.json()
+        self.assertTrue(health_data['success'])
+        self.assertEqual(health_data['database'], 'connected')
+        self.assertEqual(health_data['products'], 37)
+
+        list_res = self.client.get('/api/products/?category=Mobiles')
+        self.assertEqual(list_res.status_code, 200)
+        list_data = list_res.json()
+        self.assertTrue(list_data['success'])
+        self.assertGreaterEqual(len(list_data['products']), 2)
+
+        detail_res = self.client.get('/api/products/home%20%26%20kitchen-1/')
+        self.assertEqual(detail_res.status_code, 200)
+        self.assertEqual(detail_res.json()['product']['id'], 'home-kitchen-1')
+
+        edge_res = self.client.get('/api/products/edge-discount-100/')
+        self.assertEqual(edge_res.status_code, 200)
+        self.assertEqual(edge_res.json()['product']['mrp'], 999)
