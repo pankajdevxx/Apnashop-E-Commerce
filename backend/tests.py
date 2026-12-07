@@ -557,7 +557,8 @@ class CatalogAndHealthApiTests(TestCase):
         self.assertEqual(health_res.status_code, 200)
         health_data = health_res.json()
         self.assertTrue(health_data['success'])
-        self.assertEqual(health_data['database'], 'connected')
+        self.assertEqual(health_data['status'], 'healthy')
+        self.assertIn(health_data['database'], {'sqlite', 'postgresql', 'mysql'})
         self.assertEqual(health_data['products'], 37)
 
         list_res = self.client.get('/api/products/?category=Mobiles')
