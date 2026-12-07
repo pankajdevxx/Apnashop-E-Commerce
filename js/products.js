@@ -885,7 +885,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (titleEl) titleEl.innerHTML = `${config.icon} ${activeCategory}`;
         const tagEl = document.getElementById("heroTagline");
         if (tagEl) tagEl.innerText = config.tagline;
-        document.title = `ApNASHOp - Shop ${activeCategory}`;
+        document.title = `ApNASHOp - Shop ${activeCategory}`; 
         
         // Highlight active navbar item
         document.querySelectorAll(".category-navbar a").forEach(link => {
