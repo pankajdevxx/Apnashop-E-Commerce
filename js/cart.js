@@ -47,11 +47,23 @@ function updateCartBadge() {
     const cartItems = JSON.parse(localStorage.getItem("cartItems") || "[]");
     const totalCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
     localStorage.setItem("cartCount", totalCount);
-    if (cartCountEl) {
-        cartCountEl.innerText = totalCount;
-        cartCountEl.style.transform = "scale(1.2)";
-        setTimeout(() => cartCountEl.style.transform = "scale(1)", 200);
-    }
+
+    const badgeEls = new Set();
+    if (cartCountEl) badgeEls.add(cartCountEl);
+    document.querySelectorAll("[data-cart-badge]").forEach(el => badgeEls.add(el));
+
+    badgeEls.forEach(el => {
+        el.innerText = totalCount;
+        el.classList.toggle("has-items", totalCount > 0);
+        el.style.transform = "scale(1.2)";
+        setTimeout(() => { el.style.transform = "scale(1)"; }, 200);
+    });
+
+    document.querySelectorAll("[data-cart-summary]").forEach(el => {
+        el.textContent = totalCount === 0
+            ? "Your cart is currently empty"
+            : `${totalCount} ${totalCount === 1 ? "item" : "items"} ready for checkout`;
+    });
 }
 
 // Helper to check user login status
@@ -207,11 +219,26 @@ function updateWishlistBadge() {
     const wishlistItems = getWishlistItems();
     const count = isUserLoggedIn() ? wishlistItems.length : 0;
     localStorage.setItem("wishlistCount", count);
-    [wishlistCountEl, wishlistCountDropdownEl].forEach(el => {
+
+    const badgeEls = new Set([wishlistCountEl, wishlistCountDropdownEl]);
+    document.querySelectorAll("[data-wishlist-badge]").forEach(el => badgeEls.add(el));
+
+    badgeEls.forEach(el => {
         if (el) {
             el.innerText = count;
+            el.classList.toggle("has-items", count > 0);
             el.style.transform = "scale(1.2)";
-            setTimeout(() => el.style.transform = "scale(1)", 200);
+            setTimeout(() => { el.style.transform = "scale(1)"; }, 200);
+        }
+    });
+
+    document.querySelectorAll("[data-wishlist-summary]").forEach(el => {
+        if (!isUserLoggedIn()) {
+            el.textContent = "Sign in to save favorites";
+        } else {
+            el.textContent = count === 0
+                ? "No saved items yet"
+                : `${count} saved ${count === 1 ? "item" : "items"}`;
         }
     });
 }
@@ -516,7 +543,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const cartDrawerOverlay = document.getElementById("cartDrawerOverlay");
     const wishlistDrawerOverlay = document.getElementById("wishlistDrawerOverlay");
     
-    const cartLink = document.querySelector(".cart-link");
+    const cartLinks = document.querySelectorAll(".cart-link");
     const wishlistLinks = document.querySelectorAll(".wishlist-link");
     
     const closeCartDrawerBtn = document.getElementById("closeCartDrawerBtn");
@@ -524,14 +551,43 @@ document.addEventListener("DOMContentLoaded", () => {
     const closeWishlistFooterBtn = document.getElementById("closeWishlistFooterBtn");
     const clearCartBtn = document.getElementById("clearCartBtn");
     const checkoutBtn = document.getElementById("checkoutBtn");
-    
-    if (cartLink && cartDrawerOverlay) {
-        cartLink.addEventListener("click", (e) => {
-            e.preventDefault();
+
+    function openCartDrawer() {
+        if (cartDrawerOverlay) {
             cartDrawerOverlay.classList.add("active");
             renderCartDrawer();
-        });
+            return;
+        }
+        const prefix = (typeof window.getPathPrefix === "function") ? window.getPathPrefix() : "";
+        window.location.href = `${prefix}cart.html`;
     }
+
+    function openWishlistDrawer() {
+        if (!isUserLoggedIn()) {
+            showWishlistToast("Please login first to view your Wishlist! ❤️", "warning");
+            if (window.openAuthModal) {
+                window.openAuthModal("signin");
+            } else {
+                const prefix = (typeof window.getPathPrefix === "function") ? window.getPathPrefix() : "";
+                window.location.href = `${prefix}login.html`;
+            }
+            return;
+        }
+        if (wishlistDrawerOverlay) {
+            wishlistDrawerOverlay.classList.add("active");
+            renderWishlistDrawer();
+        }
+    }
+
+    window.openCartDrawer = openCartDrawer;
+    window.openWishlistDrawer = openWishlistDrawer;
+
+    cartLinks.forEach(link => {
+        link.addEventListener("click", (e) => {
+            e.preventDefault();
+            openCartDrawer();
+        });
+    });
     
     if (closeCartDrawerBtn) {
         closeCartDrawerBtn.addEventListener("click", () => {
@@ -550,20 +606,7 @@ document.addEventListener("DOMContentLoaded", () => {
     wishlistLinks.forEach(link => {
         link.addEventListener("click", (e) => {
             e.preventDefault();
-            if (!isUserLoggedIn()) {
-                showWishlistToast("Please login first to view your Wishlist! ❤️", "warning");
-                if (window.openAuthModal) {
-                    window.openAuthModal("signin");
-                } else {
-                    const prefix = (typeof window.getPathPrefix === "function") ? window.getPathPrefix() : "";
-                    window.location.href = `${prefix}login.html`;
-                }
-                return;
-            }
-            if (wishlistDrawerOverlay) {
-                wishlistDrawerOverlay.classList.add("active");
-                renderWishlistDrawer();
-            }
+            openWishlistDrawer();
         });
     });
     
